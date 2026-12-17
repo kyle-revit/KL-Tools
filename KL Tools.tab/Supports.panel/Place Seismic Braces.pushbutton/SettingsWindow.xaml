@@ -1,0 +1,125 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Seismic Brace Settings"
+        Width="980" Height="600" MinWidth="760" MinHeight="460"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FontSize="12">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Width" Value="90"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Margin" Value="0,3"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,4"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="12">
+        <TextBlock x:Name="status_tb" DockPanel.Dock="Top" Foreground="Gray" Margin="0,0,0,6"/>
+        <TextBlock x:Name="error_tb" DockPanel.Dock="Bottom" Foreground="Firebrick" TextWrapping="Wrap"
+                   Visibility="Collapsed" Margin="0,6,0,0"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="import_btn" Content="Import..." Width="80" Margin="0,0,6,0"/>
+                <Button x:Name="export_btn" Content="Export..." Width="80" Margin="0,0,6,0"/>
+                <Button x:Name="reset_btn" Content="Reset Defaults" Width="110"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="save_btn" Content="Save to Project" Width="110" Margin="0,0,8,0" IsDefault="True"/>
+                <Button x:Name="cancel_btn" Content="Cancel" Width="80" IsCancel="True"/>
+            </StackPanel>
+        </DockPanel>
+        <TabControl>
+            <TabItem Header="Spacing Table">
+                <DockPanel Margin="6">
+                    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6"
+                               Text="One row per pipe material and size range (nominal inches). The first matching row is used. Pipe that matches no row is exempt. Material text is matched anywhere in the pipe's fabrication material name; blank or * matches any material. Lengths accept 40' 0&quot;, 40', 3&quot; or 3."/>
+                    <DataGrid x:Name="table_dg" AutoGenerateColumns="False" CanUserAddRows="True"
+                              CanUserDeleteRows="True" CanUserSortColumns="False" HeadersVisibility="Column">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Material" Binding="{Binding material}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Min Size" Binding="{Binding min_size}" Width="*"/>
+                            <DataGridTextColumn Header="Max Size" Binding="{Binding max_size}" Width="*"/>
+                            <DataGridTextColumn Header="Max Transverse Spacing" Binding="{Binding t_spacing}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Max Longitudinal Spacing" Binding="{Binding l_spacing}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Transverse Max From End/Turn" Binding="{Binding t_end}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Longitudinal Max From End/Turn" Binding="{Binding l_end}" Width="1.3*"/>
+                            <DataGridTextColumn Header="Offset From Hanger" Binding="{Binding hanger_offset}" Width="1.1*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Families &amp; Rules">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="Transverse brace family : type"/>
+                        <ComboBox x:Name="t_family_cb" Grid.Row="0" Grid.Column="1" Height="22" Margin="0,3" IsEditable="False"/>
+                        <TextBlock Grid.Row="1" Text="Longitudinal brace family : type"/>
+                        <ComboBox x:Name="l_family_cb" Grid.Row="1" Grid.Column="1" Height="22" Margin="0,3"/>
+                        <TextBlock Grid.Row="2" Text="Transverse arm axis (fallback only)"/>
+                        <ComboBox x:Name="t_axis_cb" Grid.Row="2" Grid.Column="1" Width="90" HorizontalAlignment="Left" Height="22" Margin="0,3"/>
+                        <TextBlock Grid.Row="3" Text="Longitudinal arm axis (fallback only)"/>
+                        <ComboBox x:Name="l_axis_cb" Grid.Row="3" Grid.Column="1" Width="90" HorizontalAlignment="Left" Height="22" Margin="0,3"/>
+                        <TextBlock Grid.Row="4" Text="Brace angle (degrees)"/>
+                        <TextBox x:Name="angle_tb" Grid.Row="4" Grid.Column="1"/>
+                        <TextBlock Grid.Row="5" Text="Min rod length to brace (shorter = exempt)"/>
+                        <TextBox x:Name="min_rod_tb" Grid.Row="5" Grid.Column="1"/>
+                        <TextBlock Grid.Row="6" Text="Min run length to brace"/>
+                        <TextBox x:Name="min_run_tb" Grid.Row="6" Grid.Column="1"/>
+                        <CheckBox x:Name="share_cb" Grid.Row="7" Grid.ColumnSpan="2"
+                                  Content="At a 90° turn, one brace serves both legs (longitudinal on one = transverse on the other)"/>
+                        <TextBlock Grid.Row="8" Text="   ...if within this distance of the turn"/>
+                        <TextBox x:Name="share_tb" Grid.Row="8" Grid.Column="1"/>
+                        <TextBlock Grid.Row="9" Text="Max slide to avoid framing"/>
+                        <TextBox x:Name="slide_tb" Grid.Row="9" Grid.Column="1"/>
+                        <TextBlock Grid.Row="10" Text="Clearance from walls and framing"/>
+                        <TextBox x:Name="clear_tb" Grid.Row="10" Grid.Column="1"/>
+                        <TextBlock Grid.Row="11" Text="Slab depth if no slab is found"/>
+                        <TextBox x:Name="depth_tb" Grid.Row="11" Grid.Column="1"/>
+                        <TextBlock Grid.Row="12" Text="Existing brace search tolerance"/>
+                        <TextBox x:Name="exist_tb" Grid.Row="12" Grid.Column="1"/>
+                        <CheckBox x:Name="ins_cb" Grid.Row="13" Grid.ColumnSpan="2"
+                                  Content="Include insulation in the clamp diameter"/>
+                        <TextBlock Grid.Row="14" Text="Hanger families start with"/>
+                        <TextBox x:Name="prefix_tb" Grid.Row="14" Grid.Column="1" Width="160"/>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Area of Influence">
+                <StackPanel Margin="10">
+                    <CheckBox x:Name="aoi_elong_cb" Content="Area of Influence Elongated"/>
+                    <CheckBox x:Name="aoi_par_cb" Content="Area of Influence Deck Parallel"/>
+                    <CheckBox x:Name="aoi_perp_cb" Content="Area of Influence Deck Perpendicular"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Area of Influence Diameter  " Width="200"/>
+                        <TextBox x:Name="aoi_dia_tb"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Area of Influence Height  " Width="200"/>
+                        <TextBox x:Name="aoi_h_tb"/>
+                    </StackPanel>
+                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Written to every brace the tool places. Parameters that the family drives by formula are left alone."/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

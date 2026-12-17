@@ -1,0 +1,29 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Seismic Braces - Report"
+        Width="900" Height="520" MinWidth="600" MinHeight="300"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" FontSize="12">
+    <DockPanel Margin="12">
+        <TextBlock x:Name="summary_tb" DockPanel.Dock="Top" TextWrapping="Wrap"
+                   FontWeight="Bold" Margin="0,0,0,8"/>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <CheckBox x:Name="notes_cb" Content="Show notes (exemptions, flips, slides)"
+                      VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="zoom_btn" Content="Zoom To Selected" Width="120" Margin="0,0,8,0"/>
+                <Button x:Name="select_btn" Content="Select in Revit &amp; Close" Width="150" Margin="0,0,8,0"/>
+                <Button x:Name="close_btn" Content="Close" Width="80" IsCancel="True"/>
+            </StackPanel>
+        </DockPanel>
+        <DataGrid x:Name="grid_dg" AutoGenerateColumns="False" IsReadOnly="True"
+                  HeadersVisibility="Column" SelectionMode="Extended" CanUserAddRows="False">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="70"/>
+                <DataGridTextColumn Header="Run" Binding="{Binding Run}" Width="120"/>
+                <DataGridTextColumn Header="Brace" Binding="{Binding Brace}" Width="100"/>
+                <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*"/>
+                <DataGridTextColumn Header="Element Ids" Binding="{Binding Ids}" Width="140"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

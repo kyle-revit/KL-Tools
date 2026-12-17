@@ -1,0 +1,10 @@
+title: "Place Seismic\nBraces"
+tooltip: >-
+  Place transverse and longitudinal seismic braces on MEP fabrication pipe
+  (selected pipe or all pipe in the view) using the project's rule set.
+  Braces start south-west, flip away from walls and slide clear of
+  structural framing. Ends with a report you can zoom from.
+
+  Shift+Click: Seismic Brace Settings (spacing table, families, rules,
+  area of influence; export/import to reuse on other projects).
+author: Kyle Lee

@@ -1,0 +1,14 @@
+{
+  "builtin": "False",
+  "default_enabled": "True",
+  "type": "extension",
+  "rocket_mode_compatible": "False",
+  "name": "KL Tools",
+  "description": "MEP fabrication pipe tools - spacing and alignment, hangers, trapezes, seismic braces, service filters",
+  "author": "Kyle Lee",
+  "author_profile": "",
+  "url": "https://github.com/kyle-revit/KL-Tools.git",
+  "website": "https://github.com/kyle-revit/KL-Tools",
+  "image": "",
+  "dependencies": []
+}

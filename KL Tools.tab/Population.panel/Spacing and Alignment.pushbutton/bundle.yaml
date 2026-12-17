@@ -1,0 +1,9 @@
+title: "Spacing and\nAlignment"
+tooltip: >-
+  Align the elevation and/or spacing of selected MEP fabrication pipe runs.
+  Elevation: align to a run, an edge, a reference plane, or set the Upper End
+  Top / Lower End Bottom Elevation (with insulation if ticked). Spacing: edge
+  to edge, equal center to center, or dynamic spacing from the outside
+  diameter chart. Connected fittings move with the pipe; connections to
+  unselected pipe are broken.
+author: Kyle Lee

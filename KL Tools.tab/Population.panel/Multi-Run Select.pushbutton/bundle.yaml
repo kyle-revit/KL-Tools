@@ -1,0 +1,7 @@
+title: "Multi-Run\nSelect"
+tooltip: >-
+  Select all elements in one or more runs (fabrication parts, conduit,
+  cable tray, duct, pipe, fittings). Pick any part of the runs with a window,
+  crossing or click, then click Finish. Uses the current selection if there
+  is one. SHIFT+Click: also select the equipment/boxes the runs connect to.
+author: Kyle Lee

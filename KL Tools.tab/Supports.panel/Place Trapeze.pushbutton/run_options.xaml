@@ -1,0 +1,25 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Place Trapeze" Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False" ResizeMode="NoResize">
+    <StackPanel Margin="12">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="170"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition/><RowDefinition/>
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Width measured from" VerticalAlignment="Center"/>
+            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="width_cb" Margin="0,4"/>
+            <TextBlock Grid.Row="1" Text="Rod diameter" VerticalAlignment="Center"/>
+            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="rod_cb" Margin="0,4"/>
+        </Grid>
+        <TextBlock x:Name="info_tb" Foreground="DimGray" TextWrapping="Wrap" Margin="0,8"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Place Trapezes" Click="ok_click" FontWeight="Bold" Padding="12,4" Margin="0,0,6,0" IsDefault="True"/>
+            <Button Content="Cancel" Click="cancel_click" Padding="12,4" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

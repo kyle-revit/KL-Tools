@@ -1,0 +1,27 @@
+﻿ServiceContains,MaterialContains,MinSize_in,MaxSize_in,Family,Type,MaxSpacing_ft,EndDistance_in,BothEnds,MinFromJoint_in,ShortPipe_in,MinHangerGap_in,ZRef,SizeParam,RotateDeg,RodDiameter,CableGauge,Notes
+(NH),,0,3,Hanger_G_Cable_Clevis_SI,Standard,10,14,Yes,3,0,6,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,"Cast-Iron Hubless (HDH rule): hanger each side of every joint, 14in from pipe end; no pieces skipped. CPC 313.3: within 18in of joint (note 1), not on coupling (note 4)"
+(NH),,0,4,Hanger_B-Line_Clevis_B3100_SI,Standard,10,14,Yes,3,0,6,BOTTOM,CP_Hung Object Diameter,0,"Hanger_G_Rod_SI : A_3/8""",,"Cast-Iron Hubless (HDH rule): hanger each side of every joint, 14in from pipe end; no pieces skipped. CPC 313.3: within 18in of joint (note 1), not on coupling (note 4)"
+(NH),,0,6,Hanger_B-Line_Clevis_B3100_SI,Standard,10,14,Yes,3,0,6,BOTTOM,CP_Hung Object Diameter,0,"Hanger_G_Rod_SI : B_1/2""",,"Cast-Iron Hubless (HDH rule): hanger each side of every joint, 14in from pipe end; no pieces skipped. CPC 313.3: within 18in of joint (note 1), not on coupling (note 4)"
+,Cast Iron,0,99,Hanger_B-Line_Clevis_B3100_SI,Standard,10,14,Yes,3,0,6,BOTTOM,CP_Hung Object Diameter,0,"Hanger_G_Rod_SI : C_5/8""",,"Cast-Iron Hubless (HDH rule): hanger each side of every joint, 14in from pipe end; no pieces skipped. CPC 313.3: within 18in of joint (note 1), not on coupling (note 4)"
+Gas,Steel,0,0.5,Hanger_G_Cable_Clevis_SI,Standard,6,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Steel Pipe for Gas: 1/2 in - 6 ft
+Gas,Steel,0,1,Hanger_G_Cable_Clevis_SI,Standard,8,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Steel Pipe for Gas: 3/4 in and 1 in - 8 ft
+Gas,Steel,0,99,Hanger_G_Cable_Clevis_SI,Standard,10,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Steel Pipe for Gas: 1-1/4 in and larger - 10 ft
+,Steel,0,0.75,Hanger_G_Cable_Clevis_SI,Standard,10,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Steel Pipe for Water or DWV: 3/4 in and smaller - 10 ft
+,Steel,0,99,Hanger_G_Cable_Clevis_SI,Standard,12,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Steel Pipe for Water or DWV: 1 in and larger - 12 ft
+,Copper,0,1.5,Hanger_G_Cable_Clevis_SI,Standard,6,12,Yes,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,"Copper & Copper Alloys: 1-1/2 in and smaller - 6 ft | HDH rule: hanger 12in from each pipe end, evenly spaced between at or under max spacing"
+,Copper,0,99,Hanger_G_Cable_Clevis_SI,Standard,10,12,Yes,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,"Copper & Copper Alloys: 2 in and larger - 10 ft | HDH rule: hanger 12in from each pipe end, evenly spaced between at or under max spacing"
+,CPVC-AL,0,0.5,Hanger_G_Cable_Clevis_SI,Standard,5,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,CPVC-AL-CPVC: 1/2 in - 5 ft
+,CPVC-AL,0,0.75,Hanger_G_Cable_Clevis_SI,Standard,5.417,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,CPVC-AL-CPVC: 3/4 in - 65 in
+,CPVC-AL,0,1,Hanger_G_Cable_Clevis_SI,Standard,6,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,CPVC-AL-CPVC: 1 in - 6 ft
+,CPVC,0,1,Hanger_G_Cable_Clevis_SI,Standard,3,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,CPVC: 1 in and smaller - 3 ft
+,CPVC,0,99,Hanger_G_Cable_Clevis_SI,Standard,4,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,CPVC: 1-1/4 in and larger - 4 ft
+,PVC,0,99,Hanger_G_Cable_Clevis_SI,Standard,4,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Schedule 40 PVC DWV: all sizes 4 ft (allow for expansion every 30 ft)
+,ABS,0,99,Hanger_G_Cable_Clevis_SI,Standard,4,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,ABS DWV: all sizes 4 ft (allow for expansion every 30 ft)
+,PEX-AL,0,99,Hanger_G_Cable_Clevis_SI,Standard,8.167,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,PEX-AL-PEX: all sizes (1/2 to 1 in) 98 in
+,PE-AL,0,99,Hanger_G_Cable_Clevis_SI,Standard,8.167,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,PE-AL-PE: all sizes (1/2 to 1 in) 98 in
+,PE-RT,0,1,Hanger_G_Cable_Clevis_SI,Standard,2.667,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,PE-RT: 1 in and smaller - 32 in
+,PE-RT,0,99,Hanger_G_Cable_Clevis_SI,Standard,4,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,PE-RT: 1-1/4 in and larger - 4 ft
+,PEX,0,1,Hanger_G_Cable_Clevis_SI,Standard,2.667,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,PEX: 1 in and smaller - 32 in
+,PEX,0,99,Hanger_G_Cable_Clevis_SI,Standard,4,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,PEX: 1-1/4 in and larger - 4 ft
+,Polypropylene,0,1,Hanger_G_Cable_Clevis_SI,Standard,2.667,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Polypropylene (PP): 1 in and smaller - 32 in
+,Polypropylene,0,99,Hanger_G_Cable_Clevis_SI,Standard,4,12,No,3,0,12,BOTTOM,CP_Hung Object Diameter,0,,Hanger_G_Cable_SI : B_#2,Polypropylene (PP): 1-1/4 in and larger - 4 ft

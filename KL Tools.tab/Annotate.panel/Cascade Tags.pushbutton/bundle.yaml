@@ -1,0 +1,7 @@
+title: "Cascade\nTags"
+tooltip: >-
+  Straighten selected tags into a cascade with 90-degree leaders: each leader
+  drops straight from its element to an elbow, then runs square to the tag.
+  Split, all-left or all-right layouts. Select tags first or pick them after
+  clicking.
+author: Kyle Lee

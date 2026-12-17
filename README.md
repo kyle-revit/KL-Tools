@@ -7,6 +7,7 @@ pyRevit tools for **MEP fabrication pipe**, on the **KL Tools** tab:
 | **Population** | Spacing and Alignment, Multi-Run Select |
 | **Supports** | Hanger Settings (panel button), Place Hangers, Place Trapeze, Place Seismic Braces (Shift+Click = Seismic Brace Settings) |
 | **Views** | Service Filters |
+| **Annotate** | Cascade Tags |
 
 ## Install
 Tested with pyRevit 7.1 on Revit 2025.5. This repository **is** the extension: its top level holds the

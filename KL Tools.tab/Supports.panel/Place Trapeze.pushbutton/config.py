@@ -9,6 +9,7 @@ import System.Windows
 
 from pyrevit import revit, DB, forms
 import hdh_trapeze
+import kl_settings
 from hdh_hangers import dropdown_options
 
 ROD_PARAM = "CP_Rod Diameter Dropdown"
@@ -132,8 +133,28 @@ class TrapezeSettings(forms.WPFWindow):
             return
         self.Close()
 
+    def reset_click(self, sender, args):
+        name = hdh_trapeze.SETTINGS_NAME
+        path = hdh_trapeze.settings_path(HERE)
+        if not forms.alert("Replace your trapeze settings with the defaults that come with KL Tools?\n\n"
+                           "Your current settings are kept as a backup:\n{}.bak".format(path),
+                           yes=True, no=True):
+            return
+        try:
+            kl_settings.reset_to_default(name, os.path.join(HERE, name))
+        except Exception as e:
+            forms.alert("Could not reset:\n{}".format(e))
+            return
+        self.reopen = True     # reopen the window so every field shows the defaults
+        self.Close()
+
     def cancel_click(self, sender, args):
         self.Close()
 
 
-TrapezeSettings().ShowDialog()
+while True:
+    win = TrapezeSettings()
+    win.reopen = False
+    win.ShowDialog()
+    if not win.reopen:
+        break

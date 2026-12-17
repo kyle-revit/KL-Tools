@@ -64,6 +64,8 @@
         <TextBlock x:Name="status_tb" Foreground="DimGray" TextWrapping="Wrap" Margin="0,10,0,8"/>
         <StackPanel Orientation="Horizontal">
             <Button Content="Save" Click="save_click" FontWeight="Bold"/>
+            <Button Content="Reset to Defaults" Click="reset_click"
+                    ToolTip="Replace your trapeze settings with the defaults from the KL Tools extension (GitHub). Your current settings are kept as a .bak file."/>
             <Button Content="Cancel" Click="cancel_click"/>
         </StackPanel>
     </StackPanel>

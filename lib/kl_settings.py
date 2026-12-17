@@ -31,3 +31,18 @@ def user_file(name, seed=None):
     if not os.path.exists(path) and seed and os.path.exists(seed):
         shutil.copy2(seed, path)
     return path
+
+
+def reset_to_default(name, seed):
+    """Replace the user's copy of `name` with the default shipped with the
+    extension (`seed`). The previous copy is kept as `name`.bak.
+    Returns the path of the backup, or None if there was nothing to back up."""
+    if not seed or not os.path.exists(seed):
+        raise IOError("Default settings file not found: {}".format(seed))
+    path = os.path.join(settings_dir(), name)
+    backup = None
+    if os.path.exists(path):
+        backup = path + ".bak"
+        shutil.copy2(path, backup)
+    shutil.copy2(seed, path)
+    return backup

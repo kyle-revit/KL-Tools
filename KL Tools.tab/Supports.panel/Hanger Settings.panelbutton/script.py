@@ -23,9 +23,8 @@ HERE = os.path.dirname(__file__)
 XAML = os.path.join(HERE, "settings.xaml")
 # Rules live in %APPDATA%\\pyRevit\\KL Tools so extension updates never overwrite them;
 # the copy in the Place Hangers button folder only seeds that file the first time.
-SETTINGS_FILE = kl_settings.user_file(
-    "hanger_settings.csv",
-    os.path.join(os.path.dirname(HERE), "Place Hangers.pushbutton", "hanger_settings.csv"))
+DEFAULT_FILE = os.path.join(os.path.dirname(HERE), "Place Hangers.pushbutton", "hanger_settings.csv")
+SETTINGS_FILE = kl_settings.user_file("hanger_settings.csv", DEFAULT_FILE)
 FAMILY_PREFIX = "Hanger_"
 
 COLUMNS = ["ServiceContains", "MaterialContains", "MinSize_in", "MaxSize_in", "Family", "Type",
@@ -418,6 +417,24 @@ class SettingsWindow(forms.WPFWindow):
         self.extras_panel.Visibility = (System.Windows.Visibility.Visible if show
                                         else System.Windows.Visibility.Collapsed)
         self.extras_btn.Content = u"Extras  \u25BE" if show else u"Extras  \u25B8"
+
+    def reset_click(self, sender, args):
+        if not forms.alert("Replace all your hanger rules with the defaults that come with KL Tools?\n\n"
+                           "Your current rules are kept as a backup:\n{}.bak".format(SETTINGS_FILE),
+                           yes=True, no=True):
+            return
+        try:
+            kl_settings.reset_to_default("hanger_settings.csv", DEFAULT_FILE)
+        except Exception as e:
+            forms.alert("Could not reset (is the file open in Excel?)\n\n{}".format(e))
+            return
+        self.rules = load_rules()
+        for r in self.rules:
+            r["MinSize_in"] = "0"
+        self.current = -1
+        self.refresh_list(0)
+        self.status("Reset to the KL Tools defaults ({} rules). Previous rules saved as {}.bak".format(
+            len(self.rules), SETTINGS_FILE))
 
     def cancel_click(self, sender, args):
         self.Close()

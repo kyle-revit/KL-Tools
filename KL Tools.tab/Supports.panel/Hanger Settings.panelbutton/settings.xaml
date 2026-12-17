@@ -37,6 +37,8 @@
                     <Button Content="Save" Click="save_click" FontWeight="Bold"/>
                     <Button Content="Save and Close" Click="save_close_click"/>
                     <Button Content="Open in Excel" Click="excel_click"/>
+                    <Button Content="Reset to Defaults" Click="reset_click"
+                            ToolTip="Replace your rules with the defaults from the KL Tools extension (GitHub). Your current rules are kept as a .bak file."/>
                     <Button Content="Cancel" Click="cancel_click"/>
                 </StackPanel>
             </StackPanel>

@@ -191,8 +191,12 @@ insulation are fine), or preselect it, then click the button.
 
 - **Runs:** straight pipe joined by couplings or straight through tees. Elbows and elevation
   changes end a run. Vertical pipe is skipped.
-- **Hangers counted:** fabrication hangers hosted on the pipe, or whose box surrounds it (so a
-  trapeze carrying several pipes counts for each).
+- **Hangers counted:** only **MEP Fabrication Hangers** (including fabrication trapezes) - hosted
+  on the pipe, or with the pipe sitting in/on them (so a trapeze carrying several pipes counts
+  for each). Generic Model hangers and trapezes (e.g. from Place Hangers / Place Trapeze) are
+  ignored. A pipe a hanger's rod merely passes is not counted as supported.
+- **Trapezes:** the span between two trapezes that carry several pipes uses the spacing of the
+  **smallest pipe** on both trapezes. Each over-long span is listed once, not once per pipe.
 - **Max spacing** between hangers by material and size, and across elbows/fittings to the next
   selected run. A run end with nothing selected beyond it needs its last hanger within the max
   spacing of the end. Runs with no hangers are flagged.

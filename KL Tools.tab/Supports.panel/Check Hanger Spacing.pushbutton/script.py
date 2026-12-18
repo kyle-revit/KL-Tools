@@ -11,8 +11,10 @@ don't break a run; elbows and elevation changes do):
   - runs with no hangers at all are flagged if longer than the max spacing
   - cast iron (rows with EndMax_in): a hanger within 18" of each joint;
     pieces over 4' need EACH joint supported, shorter pieces every other joint
-Hangers count when they're hosted on the run or their box surrounds the pipe
-(so trapezes carrying several pipes count for each pipe).
+Only MEP Fabrication Hangers count (fabrication trapezes included): hosted on
+the run, or with the pipe sitting in/on them, so a trapeze carrying several
+pipes counts for each pipe. Between two trapezes that carry several pipes the
+SMALLEST pipe on both sets the max spacing.
 
 Afterwards hangers with issues are colored red and pipe missing a hanger
 orange in the active view, and a list opens where you can select / zoom to
@@ -58,6 +60,8 @@ FORM_KEY = "KL_HANGER_SPACING_ISSUES_FORM"
 COLLINEAR = math.cos(math.radians(1.0))
 HORIZONTAL_MAX_DZ = 0.05          # ~3 deg: sloped drain pipe still counts as horizontal
 HANGER_TOL = 2.0 / 12.0           # hanger box must reach within 2" of the pipe centreline
+SEAT_MAX = 6.0 / 12.0             # pipe bottom must sit within 6" of the hanger's bottom
+                                  # (in a clevis / on the trapeze strut - not a pipe the rod passes)
 NEIGHBOR_DEPTH = 4                # fittings walked through to find the next run
 
 PIPEWORK = ElementId(BuiltInCategory.OST_FabricationPipework)
@@ -204,7 +208,11 @@ class Run(object):
             self.pieces.append((self.station(a), self.station(b), key(s)))
         self.hangers = []          # sorted [(station, hanger id)]
         self.neighbors = {0: [], 1: []}
-        self.rule = None
+        self.rule = None           # this pipe's own row (joints, material)
+        try:
+            self.radius = max(c.Radius for c in connectors(self.main))
+        except Exception:
+            self.radius = 0.0
         self.label = u"Pipe %s" % self.main.Id.Value
 
     @property
@@ -337,9 +345,10 @@ def attach_hangers(runs, owner, hangers):
             if st < -HANGER_TOL or st > r.length + HANGER_TOL:
                 continue
             q = r.point(max(0.0, min(r.length, st)))
+            bottom = q.Z - r.radius
             inside = (bb.Min.X - HANGER_TOL <= q.X <= bb.Max.X + HANGER_TOL and
                       bb.Min.Y - HANGER_TOL <= q.Y <= bb.Max.Y + HANGER_TOL and
-                      bb.Min.Z - HANGER_TOL <= q.Z <= bb.Max.Z + HANGER_TOL)
+                      bb.Min.Z - HANGER_TOL <= bottom <= bb.Min.Z + SEAT_MAX)
             if r is hosted or inside:
                 r.hangers.append((max(0.0, min(r.length, st)), h.Id.Value))
     for r in runs:
@@ -349,6 +358,24 @@ def attach_hangers(runs, owner, hangers):
                 seen.add(i)
                 uniq.append((s, i))
         r.hangers = uniq
+
+
+def trapeze_map(runs):
+    """{hanger id: [runs it supports]}. A fabrication trapeze carrying several
+    pipes appears under each of them."""
+    out = {}
+    for r in runs:
+        for _, hid in r.hangers:
+            out.setdefault(hid, []).append(r)
+    return out
+
+
+def span_rule(r, ia, ib, carried):
+    """Spacing for the span between hangers ia and ib on run r: when both are
+    trapezes carrying other pipes too, the SMALLEST pipe they both carry sets it."""
+    both = [o for o in carried.get(ia, [r]) if o in carried.get(ib, [r])] or [r]
+    gov = min(both, key=lambda m: (m.size if m.size is not None else 999, m.rule["spacing"]))
+    return gov.rule["spacing"], (gov if gov is not r else None)
 
 
 # ======================================================================
@@ -418,9 +445,11 @@ CAT_ORDER = ["Spacing", "Across fitting", "Run end", "Joint", "No hangers"]
 
 
 def check(runs):
+    carried = trapeze_map(runs)
     issues = []            # (category, element id, text)
     red, orange = set(), set()
     ends_done = set()
+    gaps_done = set()
 
     def add(cat, eid, text):
         issues.append((cat, eid, text))
@@ -438,9 +467,18 @@ def check(runs):
                 orange.update(pid for _, _, pid in r.pieces)
             continue
 
-        for sa, ia, sb, ib, gap in S.gap_issues(r.length, r.hangers, sp):
-            add("Spacing", ib, u"%s: %s between hangers %s and %s (max %s)" % (
-                lbl, S.fmt_ft(gap), ia, ib, S.fmt_ft(sp)))
+        for (sa, ia), (sb, ib) in zip(r.hangers, r.hangers[1:]):
+            gap = sb - sa
+            span_sp, gov = span_rule(r, ia, ib, carried)
+            if gap <= span_sp + 1e-6 or (ia, ib) in gaps_done:
+                continue                   # ok, or the same two trapezes already reported
+            gaps_done.add((ia, ib))
+            why = u""
+            if gov is not None:
+                why = u" - trapezes also carry %s %s, the smallest pipe sets the spacing" % (
+                    gov.material or u"?", fmt_size(gov.size))
+            add("Spacing", ib, u"%s: %s between hangers %s and %s (max %s%s)" % (
+                lbl, S.fmt_ft(gap), ia, ib, S.fmt_ft(span_sp), why))
             red.update([ia, ib])
 
         g0, g1 = S.end_gaps(r.length, r.hangers)
@@ -461,12 +499,15 @@ def check(runs):
                 ohid = o.hangers[0][1] if oi == 0 else o.hangers[-1][1]
                 link = r.end_point(idx).DistanceTo(o.end_point(oi))
                 total = S.cross_gap(gap, og, link)
+                if (hid, ohid) in gaps_done or (ohid, hid) in gaps_done:
+                    continue
                 mx = min(sp, o.rule["spacing"])
                 if total > mx + 1e-6:
                     add("Across fitting", hid, u"%s: about %s from hanger %s to hanger %s "
                         u"across the fitting to %s (max %s)" % (
                             lbl, S.fmt_ft(total), hid, ohid, o.label, S.fmt_ft(mx)))
                     red.update([hid, ohid])
+                    gaps_done.add((hid, ohid))
 
         if rule["end_max"] is not None:
             joints = S.joints_from_pieces(r.pieces)

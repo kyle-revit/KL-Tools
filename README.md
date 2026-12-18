@@ -194,7 +194,11 @@ insulation are fine), or preselect it, then click the button.
 - **Hangers counted:** only **MEP Fabrication Hangers** (including fabrication trapezes) - hosted
   on the pipe, or with the pipe sitting in/on them (so a trapeze carrying several pipes counts
   for each). Generic Model hangers and trapezes (e.g. from Place Hangers / Place Trapeze) are
-  ignored. A pipe a hanger's rod merely passes is not counted as supported.
+  ignored. A pipe a hanger's rod merely passes is not counted as supported. Fabrication
+  trapezes (e.g. *Trapeze - Galv 1.625 Strut - #2 Cable*) are recognised by category and name -
+  some don't report themselves as hangers to the Revit API - and count for every pipe sitting
+  within 12" above the strut bottom (room for insulation and saddles). A trapeze right by a pipe
+  that just misses that height is listed as **Not counted** so you can check it.
 - **Trapezes:** the span between two trapezes that carry several pipes uses the spacing of the
   **smallest pipe** on both trapezes. Each over-long span is listed once, not once per pipe.
 - **Max spacing** between hangers by material and size, and across elbows/fittings to the next

@@ -61,7 +61,11 @@ COLLINEAR = math.cos(math.radians(1.0))
 HORIZONTAL_MAX_DZ = 0.05          # ~3 deg: sloped drain pipe still counts as horizontal
 HANGER_TOL = 2.0 / 12.0           # hanger box must reach within 2" of the pipe centreline
 SEAT_MAX = 6.0 / 12.0             # pipe bottom must sit within 6" of the hanger's bottom
-                                  # (in a clevis / on the trapeze strut - not a pipe the rod passes)
+                                  # (in a clevis - not a pipe the rod passes)
+TRAPEZE_SEAT_MAX = 12.0 / 12.0    # trapezes: pipe bottom within 12" above the strut bottom
+                                  # (insulation, saddles and shields raise the pipe)
+TRAPEZE_TOL = 3.0 / 12.0          # trapezes: plan / below-strut tolerance
+NEAR_MISS_FT = 1.0                # trapezes this close in height that don't count are reported
 NEIGHBOR_DEPTH = 4                # fittings walked through to find the next run
 
 PIPEWORK = ElementId(BuiltInCategory.OST_FabricationPipework)
@@ -91,8 +95,23 @@ def is_pipe_straight(el):
 
 
 def is_fab_hanger(el):
+    """MEP Fabrication Hanger, trapezes included. Some fabrication trapezes
+    answer IsAHanger() = False, so the category decides as well."""
+    if not isinstance(el, FabricationPart):
+        return False
     try:
-        return isinstance(el, FabricationPart) and el.IsAHanger()
+        if el.IsAHanger():
+            return True
+    except Exception:
+        pass
+    return cat_is(el, HANGERS)
+
+
+def is_trapeze(el):
+    """A fabrication hanger whose name says trapeze, e.g.
+    'Trapeze - Galv 1.625 Strut - #2 Cable'."""
+    try:
+        return any("trapeze" in (t or u"").lower() for t in H.name_texts(el))
     except Exception:
         return False
 
@@ -314,6 +333,7 @@ def link_neighbors(runs, owner):
 # hangers
 # ======================================================================
 def all_hangers():
+    """[(hanger, bounding box, host id or None, is trapeze)]"""
     out = []
     for h in FilteredElementCollector(doc).OfCategory(
             BuiltInCategory.OST_FabricationHangers).WhereElementIsNotElementType():
@@ -327,37 +347,59 @@ def all_hangers():
             host = h.GetHostedInfo().HostId.Value
         except Exception:
             pass
-        out.append((h, bb, host))
+        out.append((h, bb, host, is_trapeze(h)))
     return out
 
 
 def attach_hangers(runs, owner, hangers):
-    pad = HANGER_TOL + 0.5
+    """Put each hanger on the runs it supports: hosted on the run, or the pipe
+    sits in it (clevis) / on it (trapeze strut). Returns near misses - hangers
+    right by a pipe that didn't count - as [(hanger id, run, reason)]."""
+    pad = max(HANGER_TOL, TRAPEZE_TOL) + 0.5
     boxes = [(r, min(r.p0.X, r.p1.X) - pad, min(r.p0.Y, r.p1.Y) - pad,
               max(r.p0.X, r.p1.X) + pad, max(r.p0.Y, r.p1.Y) + pad) for r in runs]
-    for h, bb, host in hangers:
+    misses = []
+    for h, bb, host, trap in hangers:
         c = bb.Min.Add(bb.Max).Multiply(0.5)
         hosted = owner.get(host) if host is not None else None
+        tol = TRAPEZE_TOL if trap else HANGER_TOL
+        seat = TRAPEZE_SEAT_MAX if trap else SEAT_MAX
         for r, x0, y0, x1, y1 in boxes:
             if bb.Max.X < x0 or bb.Min.X > x1 or bb.Max.Y < y0 or bb.Min.Y > y1:
                 continue
             st = r.station(c)
-            if st < -HANGER_TOL or st > r.length + HANGER_TOL:
+            if st < -tol or st > r.length + tol:
                 continue
-            q = r.point(max(0.0, min(r.length, st)))
+            stc = max(0.0, min(r.length, st))
+            if r is hosted:
+                r.hangers.append((stc, h.Id.Value))
+                continue
+            q = r.point(stc)
+            in_plan = (bb.Min.X - tol <= q.X <= bb.Max.X + tol and
+                       bb.Min.Y - tol <= q.Y <= bb.Max.Y + tol)
             bottom = q.Z - r.radius
-            inside = (bb.Min.X - HANGER_TOL <= q.X <= bb.Max.X + HANGER_TOL and
-                      bb.Min.Y - HANGER_TOL <= q.Y <= bb.Max.Y + HANGER_TOL and
-                      bb.Min.Z - HANGER_TOL <= bottom <= bb.Min.Z + SEAT_MAX)
-            if r is hosted or inside:
-                r.hangers.append((max(0.0, min(r.length, st)), h.Id.Value))
+            rise = bottom - bb.Min.Z           # pipe bottom above the hanger's bottom
+            if in_plan and -tol <= rise <= seat:
+                r.hangers.append((stc, h.Id.Value))
+                continue
+            # a trapeze right over/under the pipe that just misses the height test
+            # (e.g. a thick saddle) is reported so it can be checked by eye; pipes
+            # on other tiers of a rack are well outside this band and stay quiet
+            if trap and in_plan and (seat < rise <= seat + NEAR_MISS_FT or
+                                     -tol - NEAR_MISS_FT <= rise < -tol):
+                where = (u"%s above" % S.fmt_ft(rise)) if rise > 0 else \
+                    (u"%s below" % S.fmt_ft(-rise))
+                misses.append((h.Id.Value, r, u"pipe bottom is %s the trapeze bottom "
+                               u"(counted up to %s above)" % (where, S.fmt_ft(seat))))
     for r in runs:
         seen, uniq = set(), []
-        for s, i in sorted(r.hangers):
+        for s_, i in sorted(r.hangers):
             if i not in seen:
                 seen.add(i)
-                uniq.append((s, i))
+                uniq.append((s_, i))
         r.hangers = uniq
+    counted = dict((id(r), set(i for _, i in r.hangers)) for r in runs)
+    return [(hid, r, why) for hid, r, why in misses if hid not in counted[id(r)]]
 
 
 def trapeze_map(runs):
@@ -580,7 +622,7 @@ def main():
             not_checked.append(r)
     checked = [r for r in runs if r.rule is not None]
     link_neighbors(checked, dict((k, r) for r in checked for k in r.ids))
-    attach_hangers(checked, owner, all_hangers())
+    misses = attach_hangers(checked, owner, all_hangers())
 
     issues, red, orange = check(checked)
 
@@ -602,10 +644,13 @@ def main():
         extra.append(u"%d vertical run(s) skipped (only horizontal spacing is checked)."
                      % len(vertical))
 
-    if not issues:
+    if not issues and not misses:
         forms.alert(summary + (u"\n\n" + u"\n".join(extra) if extra else u""),
                     title="Check Hanger Spacing")
         return
+    for hid, r, why in misses:
+        issues.append(("Not counted", hid, u"Hanger %s by %s was not counted as supporting it: %s"
+                       % (hid, r.label, why)))
     for line in extra:
         issues.append(("Not checked", None, line))
     all_ids = sorted(set(i for r in checked for _, i in r.hangers))

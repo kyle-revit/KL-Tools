@@ -321,7 +321,8 @@ def sort_issues(issues):
     return sorted(issues, key=key)
 
 
-def show_issues_window(uidoc, issue_list, all_point_ids, title, form_key):
+def show_issues_window(uidoc, issue_list, all_point_ids, title, form_key,
+                       all_label="Select all BIMrx_Points"):
     """Modeless list of issues. Click = select, double-click = zoom.
     issue_list: [(category, element id or None, text)]"""
     clr.AddReference("System.Windows.Forms")
@@ -469,7 +470,7 @@ def show_issues_window(uidoc, issue_list, all_point_ids, title, form_key):
                         "all issue elements")
 
     def on_all_points(s, a):
-        select_and_show(sorted(all_point_ids), "all BIMrx_Points")
+        select_and_show(sorted(all_point_ids), all_label.replace("Select ", ""))
 
     chk_top = CheckBox()
     chk_top.Text = "Keep on top"
@@ -485,7 +486,8 @@ def show_issues_window(uidoc, issue_list, all_point_ids, title, form_key):
     buttons.Controls.Add(make_button("Next unticked", 110, on_next))
     buttons.Controls.Add(make_button("Zoom to selected", 120, on_zoom))
     buttons.Controls.Add(make_button("Select all issue elements", 170, on_all_issues))
-    buttons.Controls.Add(make_button("Select all BIMrx_Points", 160, on_all_points))
+    if all_point_ids:
+        buttons.Controls.Add(make_button(all_label, 170, on_all_points))
     buttons.Controls.Add(chk_top)
 
     form.Controls.Add(lv)

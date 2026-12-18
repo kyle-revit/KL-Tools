@@ -1,0 +1,6 @@
+Material,MaxSize_in,MaxSpacing_ft,EndMax_in,EachJointOver_ft,Note
+Cast Iron,99,10,18,4,"Cast-iron hubless (shielded coupling) / compression gasket: every other joint, each joint if a piece is over 4'; hanger within 18"" of the joint. 10' max assumes 10' pipe lengths."
+Copper,1.5,6,,,"Copper and copper alloys: 1 1/2"" and smaller, 6'"
+Copper,99,10,,,"Copper and copper alloys: 2"" and larger, 10'"
+Steel,0.75,10,,,"Steel pipe for water or DWV: 3/4"" and smaller, 10'"
+Steel,99,12,,,"Steel pipe for water or DWV: 1"" and larger, 12'"

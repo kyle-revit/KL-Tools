@@ -1,0 +1,11 @@
+title: "Check Hanger\nSpacing"
+tooltip: >-
+  Check MEP Fabrication Hanger spacing on selected fabrication pipe against
+  the plumbing code table (max spacing by material and size; cast iron:
+  hanger within 18" of joints, each joint for pieces over 4', every other
+  joint for shorter). Hangers with issues are colored red and pipe missing
+  a hanger orange in the active view, and a list opens to select and zoom
+  to each issue.
+
+  Shift+Click: edit or reset the spacing rules, or clear the issue colors.
+author: Kyle Lee

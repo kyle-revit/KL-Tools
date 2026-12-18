@@ -5,7 +5,7 @@ pyRevit tools for **MEP fabrication pipe**, on the **KL Tools** tab:
 | Panel | Buttons |
 |---|---|
 | **Population** | Spacing and Alignment, Multi-Run Select |
-| **Supports** | Hanger Settings (panel button), Place Hangers, Place Trapeze, Place Seismic Braces (Shift+Click = Seismic Brace Settings) |
+| **Supports** | Hanger Settings (panel button), Place Hangers, Place Trapeze, Place Seismic Braces (Shift+Click = Seismic Brace Settings), Check Hanger Spacing (Shift+Click = rules / clear colors) |
 | **Views** | Service Filters |
 | **Annotate** | Cascade Tags |
 | **HDH** | CP Hanger Desc, Insert Type (run CP Hanger Desc first) |
@@ -182,3 +182,29 @@ Flags (problems) are listed first. Tick **Show notes** to also see exemptions, f
 - The family's insertion point is the center of the riser clamp. The arm direction is measured from the brace geometry.
 - CP_Hung Object Bottom Elev is measured from the base level.
 - Hangers are found two ways: fabrication hangers hosted on the run, and Generic Model families whose name starts with **Hanger_** (changeable under *Families & Rules*) sitting on the pipe. Families with "Seismic" in the name are never treated as hangers.
+
+
+## Check Hanger Spacing
+Checks **MEP Fabrication Hanger** spacing on selected fabrication pipe against the plumbing code
+table (UPC/CPC Table 313.3 - horizontal). Select pipe (click or window; hangers, fittings and
+insulation are fine), or preselect it, then click the button.
+
+- **Runs:** straight pipe joined by couplings or straight through tees. Elbows and elevation
+  changes end a run. Vertical pipe is skipped.
+- **Hangers counted:** fabrication hangers hosted on the pipe, or whose box surrounds it (so a
+  trapeze carrying several pipes counts for each).
+- **Max spacing** between hangers by material and size, and across elbows/fittings to the next
+  selected run. A run end with nothing selected beyond it needs its last hanger within the max
+  spacing of the end. Runs with no hangers are flagged.
+- **Cast iron:** a hanger within 18" of each joint (couplings, and pipe ends at fittings).
+  Pieces over 4' need **each** joint supported; shorter pieces need **every other** joint.
+- **Results:** hangers with an issue turn **red** and pipe missing a hanger **orange** in the
+  active view, and a list opens. Click an issue to select it, double-click (or Zoom to selected)
+  to zoom. Revit stays usable while the list is open. Running the check again resets the old
+  colors first.
+- **Shift+Click:** edit the rules (Excel), show them, reset them to the defaults, or clear the
+  colors in the current view.
+- **Rules file:** `hanger_spacing_rules.csv`, kept in `%APPDATA%\pyRevit\KL Tools` like the other
+  settings. Columns: Material (text in the fabrication material name), MaxSize_in,
+  MaxSpacing_ft, EndMax_in and EachJointOver_ft (cast iron), Note. First matching row wins.
+  Materials not in the table (e.g. PVC) are reported as not checked.

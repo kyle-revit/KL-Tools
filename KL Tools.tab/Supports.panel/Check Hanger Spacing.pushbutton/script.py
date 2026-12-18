@@ -413,11 +413,19 @@ def trapeze_map(runs):
 
 
 def span_rule(r, ia, ib, carried):
-    """Spacing for the span between hangers ia and ib on run r: when both are
-    trapezes carrying other pipes too, the SMALLEST pipe they both carry sets it."""
-    both = [o for o in carried.get(ia, [r]) if o in carried.get(ib, [r])] or [r]
+    """Max spacing for the span between hangers ia and ib on run r.
+    When both are trapezes that also carry other pipes, the SMALLEST pipe on
+    both sets the spacing - but a pipe's own code limit is never exceeded
+    (e.g. 4" cast iron sharing trapezes with 2" steel stays at 10', not 12').
+    Returns (spacing, run whose limit was used if it isn't r, else None)."""
+    own = r.rule["spacing"]
+    both = [o for o in carried.get(ia, [r]) if o in carried.get(ib, [r])]
+    if r not in both:
+        both.append(r)
     gov = min(both, key=lambda m: (m.size if m.size is not None else 999, m.rule["spacing"]))
-    return gov.rule["spacing"], (gov if gov is not r else None)
+    if gov is not r and gov.rule["spacing"] < own - 1e-6:
+        return gov.rule["spacing"], gov
+    return own, None
 
 
 # ======================================================================

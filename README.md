@@ -200,7 +200,9 @@ insulation are fine), or preselect it, then click the button.
   within 12" above the strut bottom (room for insulation and saddles). A trapeze right by a pipe
   that just misses that height is listed as **Not counted** so you can check it.
 - **Trapezes:** the span between two trapezes that carry several pipes uses the spacing of the
-  **smallest pipe** on both trapezes. Each over-long span is listed once, not once per pipe.
+  **smallest pipe** on both trapezes - but never more than a pipe's own limit (4" cast iron on
+  trapezes with 2" steel is still held to 10'). Each over-long span is listed once, not once per
+  pipe.
 - **Max spacing** between hangers by material and size, and across elbows/fittings to the next
   selected run. A run end with nothing selected beyond it needs its last hanger within the max
   spacing of the end. Runs with no hangers are flagged.

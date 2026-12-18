@@ -206,8 +206,11 @@ insulation are fine), or preselect it, then click the button.
 - **Max spacing** between hangers by material and size, and across elbows/fittings to the next
   selected run. A run end with nothing selected beyond it needs its last hanger within the max
   spacing of the end. Runs with no hangers are flagged.
-- **Cast iron:** a hanger within 18" of each joint (couplings, and pipe ends at fittings).
-  Pieces over 4' need **each** joint supported; shorter pieces need **every other** joint.
+- **Cast iron:** measured from the **end of each pipe**: every pipe longer than 4' needs a hanger
+  **on that pipe** within 18" of each of its ends (at couplings and at fittings). A hanger on the
+  next pipe past the coupling doesn't count for it; one on the coupling itself counts for both.
+  Where pieces are 4' or shorter, every other joint may go unsupported. The max 10' between
+  hangers is checked too.
 - **Results:** hangers with an issue turn **red** and pipe missing a hanger **orange** in the
   active view, and a list opens. Click an issue to select it, double-click (or Zoom to selected)
   to zoom. Revit stays usable while the list is open. Running the check again resets the old

@@ -153,11 +153,14 @@ def end_gaps(length, hangers):
     return max(0.0, hangers[0][0]), max(0.0, length - hangers[-1][0])
 
 
+COUPLING_TOL_FT = 2.0 / 12.0   # a hanger this far past the joint (on the coupling) still counts
+
+
 def joints_from_pieces(pieces):
     """pieces: [(start, end, piece_id)] stations of each straight in the run.
-    Returns sorted joints [{'station', 'before', 'after', 'pieces': [ids]}]
-    where before/after are the lengths of the pieces on each side (0 at a run
-    end, i.e. a fitting or an open end)."""
+    Returns sorted joints [{'station', 'before', 'after', 'before_id',
+    'after_id', 'pieces'}]: before/after are the lengths of the pipe pieces
+    ending / starting at the joint (0 at a run end, i.e. a fitting or open end)."""
     ends = []
     for s0, s1, pid in pieces:
         a, b = min(s0, s1), max(s0, s1)
@@ -169,40 +172,65 @@ def joints_from_pieces(pieces):
         if joints and st - joints[-1]['station'] <= JOINT_MERGE_FT:
             j = joints[-1]
         else:
-            j = {'station': st, 'before': 0.0, 'after': 0.0, 'pieces': []}
+            j = {'station': st, 'before': 0.0, 'after': 0.0, 'before_id': None,
+                 'after_id': None, 'pieces': []}
             joints.append(j)
-        if side == 'end':
-            j['before'] = max(j['before'], plen)
-        else:
-            j['after'] = max(j['after'], plen)
+        if side == 'end' and plen >= j['before']:
+            j['before'], j['before_id'] = plen, pid
+        elif side == 'start' and plen >= j['after']:
+            j['after'], j['after_id'] = plen, pid
         j['pieces'].append(pid)
     return joints
 
 
+def _nearest_on_side(stations, joint, length, side):
+    """Distance from the joint to the nearest hanger ON the pipe piece on that
+    side of it (a hanger on the coupling itself also counts). None if none."""
+    best = None
+    for s in stations:
+        if side == 'before':
+            ok = joint - length - 1e-6 <= s <= joint + COUPLING_TOL_FT
+        else:
+            ok = joint - COUPLING_TOL_FT <= s <= joint + length + 1e-6
+        if ok:
+            d = abs(s - joint)
+            if best is None or d < best:
+                best = d
+    return best
+
+
 def joint_issues(joints, hangers, end_max, each_joint_over):
-    """Cast-iron style joint support.
-    A joint is supported when a hanger is within end_max of it.
-    - If a piece on either side is longer than each_joint_over -> the joint
-      must be supported ('each joint').
-    - Otherwise (short pieces both sides) two unsupported joints in a row are
-      not allowed ('every other joint').
-    If each_joint_over is None, every joint must be supported.
-    Returns [(joint, reason, nearest_distance_or_None)]."""
+    """Cast-iron joint support, measured from the end of each pipe piece.
+    - A piece longer than each_joint_over needs a hanger ON THAT PIECE within
+      end_max of each of its ends (a hanger on the next pipe doesn't count).
+    - Where the pieces on both sides are that short or shorter, the joint may
+      go unsupported as long as two such joints in a row aren't ('every other
+      joint'); any hanger within end_max of the joint supports it.
+    If each_joint_over is None, every piece end needs its own hanger.
+    Returns [(joint, reason, nearest_distance_or_None, piece_id)], reason
+    'each' (piece end) or 'every_other'."""
     out = []
     prev_unsupported = False
     stations = [h[0] for h in hangers]
     for j in joints:
-        near = min([abs(s - j['station']) for s in stations]) if stations else None
-        supported = near is not None and near <= end_max + 1e-6
-        longest = max(j['before'], j['after'])
-        if supported:
+        st = j['station']
+        sides = [(side, j[side], j[side + '_id']) for side in ('before', 'after')
+                 if j[side] > 0]
+        long_sides = [x for x in sides
+                      if each_joint_over is None or x[1] > each_joint_over + 1e-6]
+        if long_sides:
+            for side, plen, pid in long_sides:
+                near = _nearest_on_side(stations, st, plen, side)
+                if near is None or near > end_max + 1e-6:
+                    out.append((j, 'each', near, pid))
             prev_unsupported = False
             continue
-        if each_joint_over is None or longest > each_joint_over + 1e-6:
-            out.append((j, 'each', near))
-            prev_unsupported = False      # already reported; don't chain
+        near = min([abs(s - st) for s in stations]) if stations else None
+        if near is not None and near <= end_max + 1e-6:
+            prev_unsupported = False
         elif prev_unsupported:
-            out.append((j, 'every_other', near))
+            pid = j['after_id'] or j['before_id']
+            out.append((j, 'every_other', near, pid))
             prev_unsupported = False
         else:
             prev_unsupported = True

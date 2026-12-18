@@ -561,28 +561,28 @@ def check(runs):
 
         if rule["end_max"] is not None:
             joints = S.joints_from_pieces(r.pieces)
-            for j, why, near in S.joint_issues(joints, r.hangers, rule["end_max"],
-                                               rule["each_joint_over"]):
-                pid = r.piece_at(j["station"])
-                pcs = sorted(set(j["pieces"]))
-                if len(pcs) >= 2:
-                    where = u"Joint between pipes %s" % u" and ".join(str(p) for p in pcs)
-                else:
-                    where = u"End of pipe %s (at a fitting or open end)" % pcs[0]
-                    pid = pcs[0]
+            for j, why, near, pid in S.joint_issues(joints, r.hangers, rule["end_max"],
+                                                    rule["each_joint_over"]):
+                other = [p for p in sorted(set(j["pieces"])) if p != pid]
                 if why == "every_other":
+                    where = u"Joint between pipes %s" % u" and ".join(
+                        str(p) for p in sorted(set(j["pieces"])))
                     need = u"short pieces need every other joint supported"
-                elif rule["each_joint_over"] is not None:
-                    need = u"pipe over %s needs each joint supported" % S.fmt_ft(
-                        rule["each_joint_over"])
+                    dist = (u"nearest hanger %s away" % S.fmt_ft(near)) if near is not None \
+                        else u"no hanger on the run"
                 else:
-                    need = u"each joint must be supported"
-                dist = (u"nearest hanger %s away" % S.fmt_ft(near)) if near is not None \
-                    else u"no hanger on the run"
-                add("Joint", pid, u"%s (%s %s): no hanger within %s (%s) - %s" % (
-                    where, r.material or u"", fmt_size(r.size), S.fmt_ft(rule["end_max"]),
-                    dist, need))
-                orange.update(p for p in j["pieces"])
+                    where = u"End of pipe %s %s" % (
+                        pid, (u"at the joint with pipe %s" % other[0]) if other
+                        else u"(at a fitting or open end)")
+                    need = (u"pipe over %s needs a hanger within %s of each end"
+                            % (S.fmt_ft(rule["each_joint_over"]), S.fmt_ft(rule["end_max"]))
+                            if rule["each_joint_over"] is not None
+                            else u"each pipe end needs a hanger")
+                    dist = (u"nearest hanger on this pipe %s from the end" % S.fmt_ft(near)) \
+                        if near is not None else u"no hanger on this pipe"
+                add("Joint", pid, u"%s (%s %s): %s - %s" % (
+                    where, r.material or u"", fmt_size(r.size), dist, need))
+                orange.add(pid)
 
     issues.sort(key=lambda it: (CAT_ORDER.index(it[0]) if it[0] in CAT_ORDER else 99))
     return issues, red, orange

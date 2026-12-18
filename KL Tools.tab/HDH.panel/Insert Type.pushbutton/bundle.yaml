@@ -1,0 +1,5 @@
+title: "Insert\nType"
+tooltip: >-
+  Writes Insert Type and Comments on BIMrx_Points (chart rules, seismic,
+  sleeves, beam clamp) in the active view. Run after CP Hanger Desc.
+author: Kyle Lee

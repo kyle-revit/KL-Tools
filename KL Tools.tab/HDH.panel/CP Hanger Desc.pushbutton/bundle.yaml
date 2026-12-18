@@ -1,0 +1,5 @@
+title: "CP Hanger\nDesc"
+tooltip: >-
+  Writes CP_Hanger Description on MEP Fabrication Hangers in the active view
+  and copies it to the BIMrx_Point at each rod top. Run before Insert Type.
+author: Kyle Lee

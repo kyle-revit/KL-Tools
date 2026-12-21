@@ -5,7 +5,8 @@ and asks whether to color lines, solid fill, or both."""
 
 __author__ = "HDH Plumbing"
 __doc__ = ("Creates or updates view filters that color MEP Fabrication parts by "
-           "Fabrication Service in the active view. Choose lines only, solid fill only, or both.")
+           "Fabrication Service in the active view. Choose lines only, solid fill only, or both "
+           "- or remove the service filters from the view.")
 
 from pyrevit import revit, DB, forms, script
 from pyrevit.framework import List
@@ -123,6 +124,7 @@ Waste Anesthesia Gas Disposal,WAGD,95-153-76,#5f994c
 CHOICE_LINES = "Lines only"
 CHOICE_FILL = "Solid fill only"
 CHOICE_BOTH = "Lines + solid fill"
+CHOICE_REMOVE = "Remove service filters from this view"
 
 INVALID_NAME_CHARS = {'\\': '-', ':': '-', '{': '(', '}': ')', '[': '(', ']': ')',
                       '|': '-', ';': '-', '<': '(', '>': ')', '?': '', '`': '', '~': '-'}
@@ -250,7 +252,36 @@ def make_overrides(rgb, solid_id, color_lines, color_fill):
     return ogs
 
 
-def target_view():
+def is_service_filter(name, service_names):
+    """A filter this tool made: one of the current service names, or (with a
+    prefix set) any filter carrying the prefix - so filters for services that
+    were since dropped from the list are removed too."""
+    if name in service_names:
+        return True
+    return bool(FILTER_PREFIX) and name.startswith(FILTER_PREFIX)
+
+
+def remove_filters(view):
+    """Take this tool's filters off the view (or its template). The filters stay
+    in the project, so other views that use them are not affected."""
+    names = set(clean_name(FILTER_PREFIX + r['title']) for r in read_services(SERVICES, []))
+    removed = []
+    with revit.Transaction("Remove Fabrication Service Filters"):
+        for fid in list(view.GetFilters()):
+            f = doc.GetElement(fid)
+            if f is not None and is_service_filter(f.Name, names):
+                view.RemoveFilter(fid)
+                removed.append(f.Name)
+    output.print_md("## Fabrication Service Filters")
+    output.print_md("**{}:** removed {} service filter(s). Other filters were left alone, and "
+                    "the filters are still in the project for other views.".format(
+                        view.Name, len(removed)))
+    if not removed:
+        forms.alert("No service filters are applied to '{}'.".format(view.Name),
+                    title="Service Filters")
+
+
+def target_view(action="Add the filters to"):
     view = doc.ActiveView
     tid = view.ViewTemplateId
     if tid != DB.ElementId.InvalidElementId:
@@ -259,7 +290,7 @@ def target_view():
         if DB.ElementId(DB.BuiltInParameter.VIS_GRAPHICS_FILTERS).Value not in non_controlled:
             use_tpl = forms.alert(
                 "The view template '{}' controls V/G Filters for this view.\n\n"
-                "Add the filters to the TEMPLATE? This changes every view using it.".format(tpl.Name),
+                "{} the TEMPLATE? This changes every view using it.".format(tpl.Name, action),
                 yes=True, no=True)
             return tpl if use_tpl else None
     if not view.AreGraphicsOverridesAllowed():
@@ -270,9 +301,15 @@ def target_view():
 
 # =============================== MAIN =================================
 choice = forms.CommandSwitchWindow.show(
-    [CHOICE_LINES, CHOICE_FILL, CHOICE_BOTH],
+    [CHOICE_LINES, CHOICE_FILL, CHOICE_BOTH, CHOICE_REMOVE],
     message="Color Fabrication Service filters with:")
 if not choice:
+    script.exit()
+
+if choice == CHOICE_REMOVE:
+    view = target_view("Remove the service filters from")
+    if view is not None:
+        remove_filters(view)
     script.exit()
 
 color_lines = choice in (CHOICE_LINES, CHOICE_BOTH)

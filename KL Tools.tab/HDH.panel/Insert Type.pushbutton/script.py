@@ -29,7 +29,10 @@ PART B - BIMrx_Points (Insert Type from BIMrx_Point Description, Comments = same
 LEFT AS IS (nothing written, never VERIFY)
   - CONTROL POINT / NOT IN USE points (lib/hdh_dusty.py)
   - Points whose Insert Type AND Comments both contain an EXEMPT_IF_INSERT_AND_COMMENTS
-    text (e.g. EMBED UNISTRUT RISER SUPPORT)
+    text (EMBED UNISTRUT RISER SUPPORT, TD-1 CORNER CONFIRM DEPRESSION,
+    18" x 18" BLOCKOUT CORNER) - these need no BIMrx_Point Description
+
+A progress bar shows each part; Cancel undoes the whole run (nothing is changed).
 """
 __title__ = "Insert\nType"
 __doc__ = ("Writes Insert Type and Comments on BIMrx_Points (chart rules, seismic, sleeves, "
@@ -87,8 +90,11 @@ BEAM_CLAMP_TEXT = "BEAM CLAMP"
 VERIFY_TEXT     = "VERIFY"
 
 # Points left as is when BOTH Insert Type and Comments contain one of these
+# (no BIMrx_Point Description needed, never VERIFY)
 EXEMPT_IF_INSERT_AND_COMMENTS = [
     "EMBED UNISTRUT RISER SUPPORT",
+    "TD-1 CORNER CONFIRM DEPRESSION",
+    '18" x 18" BLOCKOUT CORNER',
 ]
 
 # Descriptions where Insert Type = the description itself
@@ -129,7 +135,9 @@ CHART_OTHER = {
     'Fig 451 - Clevis Hanger 0.625':                'DDI+ 5/8" INSERT',
     'Fig 451F - Clevis Hanger 0.375':               'DDI+ 3/8" INSERT',
     'Fig 451F - Clevis Hanger 0.500':               'DDI+ 1/2" INSERT',
+    'Fig 455 Clevis wShield 0.375':                 'DDI+ 3/8" INSERT',
     'Fig 521 LRD - Galv .375':                      'DDI+ 3/8" INSERT',
+    'Fig 521 LRD - Galv .500':                      'DDI+ 1/2" INSERT',
     'Fig 521 LRD - Galv .625':                      'DDI+ 5/8" INSERT',
     'ISAT-LRD .500':                                'DDI+ 1/2" INSERT',
     'MW-SPC - Plain .500':                          'DDI+ 1/2" INSERT',
@@ -534,11 +542,48 @@ if not elements:
     forms.alert("Nothing to process in the active view:\n%s" % view.Name, title="Insert Type")
     _script.exit()
 
+class Cancelled(Exception):
+    pass
+
+
+class Progress(object):
+    """pyRevit progress bar, one phase at a time. Raises Cancelled when the
+    user clicks Cancel; the open transaction is then rolled back."""
+
+    def __init__(self, pb):
+        self.pb, self.label, self.done, self.total = pb, u"", 0, 1
+
+    def phase(self, label, total):
+        self.label, self.done, self.total = label, 0, max(1, int(total))
+        self._show()
+
+    def step(self):
+        self.done = min(self.done + 1, self.total)
+        self._show()
+
+    def _show(self):
+        try:
+            self.pb.title = u"Insert Type - %s ({value} of {max_value})" % self.label
+        except Exception:
+            pass
+        self.pb.update_progress(self.done, self.total)
+        if self.pb.cancelled:
+            raise Cancelled()
+
+
+from pyrevit import forms as _forms
+_pb = _forms.ProgressBar(title=u"Insert Type", cancellable=True)
+_pb.__enter__()                 # shown now; closed in the finally below
+prog = Progress(_pb)
+cancelled = False
+
 t = Transaction(doc, "HDH Dusty - Insert Type")
 t.Start()
 try:
     # ---------------- PART A1: seismic hosts, sleeves, hangers ----------------
+    prog.phase(u"Hangers, seismic and sleeves", len(elements))
     for e in elements:
+        prog.step()
         eid = e.Id.Value
         if is_family(e, HOST_FAMILY):
             tname = type_name(e)
@@ -597,7 +642,9 @@ try:
         doc.Regenerate()     # push host values down into the nested BIMrx_Points
 
     # ---------------- PART A2: nested BIMrx_Points ----------------
+    prog.phase(u"Seismic and sleeve points", len(hosts))
     for host, expected, targets, check_clamp, tag in hosts:
+        prog.step()
         hid = host.Id.Value
         points = nested_bimrx_points(host)
         if not points:
@@ -640,7 +687,9 @@ try:
                 add_issue("Error", pid, "%s point: %s" % (tag.title(), ex))
 
     # ---------------- PART B: BIMrx_Point Insert Type rules ----------------
+    prog.phase(u"BIMrx_Points", len(generic_queue))
     for e in generic_queue:
+        prog.step()
         eid = e.Id.Value
         if eid in done_ids:
             continue
@@ -669,12 +718,27 @@ try:
         except Exception as ex:
             add_issue("Error", eid, "Insert Type: %s" % ex)
     t.Commit()
+except Cancelled:
+    if t.HasStarted() and not t.HasEnded():
+        t.RollBack()
+    cancelled = True
 except Exception as ex:
     if t.HasStarted() and not t.HasEnded():
         t.RollBack()
+    _pb.__exit__(None, None, None)
     from pyrevit import forms
     forms.alert("Nothing was changed.\n\n%s" % ex, title="Insert Type - error")
     raise
+finally:
+    try:
+        _pb.__exit__(None, None, None)
+    except Exception:
+        pass
+
+if cancelled:
+    from pyrevit import forms, script as _script
+    forms.alert("Cancelled. Nothing was changed.", title="Insert Type")
+    _script.exit()
 
 # ---------------- Report ----------------
 point_ids = set(done_ids) | set(queued_ids)

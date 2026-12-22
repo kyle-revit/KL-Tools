@@ -379,105 +379,159 @@ for part in straights:
         counts["vertical"] += 1
 run_order = order_runs(horizontal)
 
-with revit.Transaction("Place Fabrication Hangers"):
-    for part, start_idx, far_is_joint in run_order:
-        tag = "pipe id {}".format(part.Id.Value)
-        ends = pipe_ends(part, start_idx)
-        if ends is None:
-            report.append("SKIPPED {} (couldn't read pipe ends)".format(tag))
-            continue
-        p0, p1, dia = ends
-        vec = p1.Subtract(p0)
-        length = vec.GetLength()
-        if length < 1e-6:
-            continue
-        d = vec.Normalize()
-        dia_in = dia * 12.0
-        rule = match_rule(rules, part, dia_in)
-        if rule is None:
-            counts["norule"] += 1
-            report.append("NO RULE {}: service '{}', material '{}', {:.2f}\"".format(
-                tag, part.ServiceName, material_name(part), dia_in))
-            continue
-        symbol = get_symbol(rule["family"], rule["type"])
-        if symbol is None:
-            report.append("MISSING FAMILY '{}' : '{}' - load it into the model ({})".format(
-                rule["family"], rule["type"], tag))
-            continue
-        if not symbol.IsActive:
-            symbol.Activate()
-            doc.Regenerate()
 
-        r_out = outside_radius(part, d, length, dia)
-        # Short pieces: only hang if no hanger on this pipe line is already within
-        # the max spacing (hangers on neighbouring parallel pipes don't count)
-        if rule["short"] and length < rule["short"]:
-            half = length / 2.0
-            if any(on_this_pipe(h, p0, d, length, r_out, half - rule["spacing"],
-                                half + rule["spacing"]) for h in hangers):
-                counts["short"] += 1
-                continue
+class Cancelled(Exception):
+    pass
 
-        angle = math.atan2(d.Y, d.X) + math.radians(BASE_ROTATION_DEG + rule["rotate"])
-        for dist in positions_along(length, rule, far_is_joint):
-            pt = p0.Add(d.Multiply(dist))
-            if any(on_this_pipe(h, p0, d, length, r_out, dist - rule["gap"], dist + rule["gap"])
-                   for h in hangers):
-                counts["near"] += 1
+
+class Progress(object):
+    """pyRevit progress bar, one phase at a time. Raises Cancelled when the
+    user clicks Cancel."""
+
+    def __init__(self, pb):
+        self.pb, self.label, self.done, self.total = pb, u"", 0, 1
+
+    def phase(self, label, total):
+        self.label, self.done, self.total = label, 0, max(1, int(total))
+        self._show()
+
+    def step(self):
+        self.done = min(self.done + 1, self.total)
+        self._show()
+
+    def _show(self):
+        try:
+            self.pb.title = u"Place Hangers - %s ({value} of {max_value})" % self.label
+        except Exception:
+            pass
+        self.pb.update_progress(self.done, self.total)
+        if self.pb.cancelled:
+            raise Cancelled()
+
+
+_pb = forms.ProgressBar(title=u"Place Hangers", cancellable=True)
+_pb.__enter__()                 # closed after the structural framing check below
+prog = Progress(_pb)
+
+
+def close_progress():
+    try:
+        _pb.__exit__(None, None, None)
+    except Exception:
+        pass
+
+
+try:
+    # Cancel raises Cancelled inside the transaction, which rolls it back: nothing placed
+    with revit.Transaction("Place Fabrication Hangers", log_errors=False):
+        prog.phase(u"Placing hangers", len(run_order))
+        for part, start_idx, far_is_joint in run_order:
+            prog.step()
+            tag = "pipe id {}".format(part.Id.Value)
+            ends = pipe_ends(part, start_idx)
+            if ends is None:
+                report.append("SKIPPED {} (couldn't read pipe ends)".format(tag))
                 continue
-            bop_z = pt.Z - r_out                     # bottom of pipe at this hanger
-            if rule["zref"] == "BOTTOM":
-                pt = XYZ(pt.X, pt.Y, bop_z)
-            try:
-                lvl = level_below(pt.Z)
-                inst = doc.Create.NewFamilyInstance(pt, symbol, lvl, StructuralType.NonStructural)
+            p0, p1, dia = ends
+            vec = p1.Subtract(p0)
+            length = vec.GetLength()
+            if length < 1e-6:
+                continue
+            d = vec.Normalize()
+            dia_in = dia * 12.0
+            rule = match_rule(rules, part, dia_in)
+            if rule is None:
+                counts["norule"] += 1
+                report.append("NO RULE {}: service '{}', material '{}', {:.2f}\"".format(
+                    tag, part.ServiceName, material_name(part), dia_in))
+                continue
+            symbol = get_symbol(rule["family"], rule["type"])
+            if symbol is None:
+                report.append("MISSING FAMILY '{}' : '{}' - load it into the model ({})".format(
+                    rule["family"], rule["type"], tag))
+                continue
+            if not symbol.IsActive:
+                symbol.Activate()
                 doc.Regenerate()
-                set_elevation(inst, pt.Z)
-                be = inst.LookupParameter(BOTTOM_ELEV_PARAM)
-                if be is None or be.IsReadOnly:
-                    dropdown_issues.add("{} / {}: '{}' {}".format(
-                        rule["family"], rule["type"], BOTTOM_ELEV_PARAM,
-                        "not found" if be is None else "is read-only"))
-                else:
-                    base = 0.0
-                    if BOTTOM_ELEV_FROM == "LEVEL":
-                        hl = doc.GetElement(inst.LevelId)
-                        base = hl.ProjectElevation if hl is not None else lvl.ProjectElevation
-                    if be.StorageType == StorageType.Double:
-                        be.Set(bop_z - base)
-                if abs(angle) > 1e-6:
-                    axis = Line.CreateBound(pt, pt.Add(XYZ.BasisZ))
-                    ElementTransformUtils.RotateElement(doc, inst.Id, axis, angle)
-                size_name = rule["size_param"] or DEFAULT_SIZE_PARAM
-                sp = inst.LookupParameter(size_name)
-                if sp is None and size_name != DEFAULT_SIZE_PARAM:
-                    sp = inst.LookupParameter(DEFAULT_SIZE_PARAM)   # e.g. old 'Pipe Size' placeholder
-                    if sp is not None:
-                        size_name = DEFAULT_SIZE_PARAM
-                if size_name:
-                    if sp is None or sp.IsReadOnly:
-                        dropdown_issues.add("{} / {}: size parameter '{}' {}".format(
-                            rule["family"], rule["type"], size_name,
-                            "not found" if sp is None else "is read-only"))
+
+            r_out = outside_radius(part, d, length, dia)
+            # Short pieces: only hang if no hanger on this pipe line is already within
+            # the max spacing (hangers on neighbouring parallel pipes don't count)
+            if rule["short"] and length < rule["short"]:
+                half = length / 2.0
+                if any(on_this_pipe(h, p0, d, length, r_out, half - rule["spacing"],
+                                    half + rule["spacing"]) for h in hangers):
+                    counts["short"] += 1
+                    continue
+
+            angle = math.atan2(d.Y, d.X) + math.radians(BASE_ROTATION_DEG + rule["rotate"])
+            for dist in positions_along(length, rule, far_is_joint):
+                pt = p0.Add(d.Multiply(dist))
+                if any(on_this_pipe(h, p0, d, length, r_out, dist - rule["gap"], dist + rule["gap"])
+                       for h in hangers):
+                    counts["near"] += 1
+                    continue
+                bop_z = pt.Z - r_out                     # bottom of pipe at this hanger
+                if rule["zref"] == "BOTTOM":
+                    pt = XYZ(pt.X, pt.Y, bop_z)
+                try:
+                    lvl = level_below(pt.Z)
+                    inst = doc.Create.NewFamilyInstance(pt, symbol, lvl, StructuralType.NonStructural)
+                    doc.Regenerate()
+                    set_elevation(inst, pt.Z)
+                    be = inst.LookupParameter(BOTTOM_ELEV_PARAM)
+                    if be is None or be.IsReadOnly:
+                        dropdown_issues.add("{} / {}: '{}' {}".format(
+                            rule["family"], rule["type"], BOTTOM_ELEV_PARAM,
+                            "not found" if be is None else "is read-only"))
                     else:
-                        if sp.StorageType == StorageType.Double:
-                            sp.Set(dia)
-                        elif sp.StorageType == StorageType.String:
-                            sp.Set("{:g}\"".format(dia_in))
-                # Family Type dropdowns: rod diameter (Hanger_B), cable gauge (Hanger_G)
-                for col in applicable(rule["family"]):
-                    dd = DROPDOWN_PARAMS[col]          # (not 'd' - that's the pipe direction)
-                    value = rule.get(col) or dd["default"]
-                    if value:
-                        problem = set_dropdown(doc, inst, dd["param"], value)
-                        if problem:
-                            dropdown_issues.add("{} / {}: {}".format(rule["family"], rule["type"], problem))
-                hangers.append(pt)
-                placed.append(inst)
-                placed_info.append((inst, pt, part.ServiceName, dia_in))
-                counts["placed"] += 1
-            except Exception as ex:
-                report.append("ERROR {} at {:.2f} ft: {}".format(tag, dist, ex))
+                        base = 0.0
+                        if BOTTOM_ELEV_FROM == "LEVEL":
+                            hl = doc.GetElement(inst.LevelId)
+                            base = hl.ProjectElevation if hl is not None else lvl.ProjectElevation
+                        if be.StorageType == StorageType.Double:
+                            be.Set(bop_z - base)
+                    if abs(angle) > 1e-6:
+                        axis = Line.CreateBound(pt, pt.Add(XYZ.BasisZ))
+                        ElementTransformUtils.RotateElement(doc, inst.Id, axis, angle)
+                    size_name = rule["size_param"] or DEFAULT_SIZE_PARAM
+                    sp = inst.LookupParameter(size_name)
+                    if sp is None and size_name != DEFAULT_SIZE_PARAM:
+                        sp = inst.LookupParameter(DEFAULT_SIZE_PARAM)   # e.g. old 'Pipe Size' placeholder
+                        if sp is not None:
+                            size_name = DEFAULT_SIZE_PARAM
+                    if size_name:
+                        if sp is None or sp.IsReadOnly:
+                            dropdown_issues.add("{} / {}: size parameter '{}' {}".format(
+                                rule["family"], rule["type"], size_name,
+                                "not found" if sp is None else "is read-only"))
+                        else:
+                            if sp.StorageType == StorageType.Double:
+                                sp.Set(dia)
+                            elif sp.StorageType == StorageType.String:
+                                sp.Set("{:g}\"".format(dia_in))
+                    # Family Type dropdowns: rod diameter (Hanger_B), cable gauge (Hanger_G)
+                    for col in applicable(rule["family"]):
+                        dd = DROPDOWN_PARAMS[col]          # (not 'd' - that's the pipe direction)
+                        value = rule.get(col) or dd["default"]
+                        if value:
+                            problem = set_dropdown(doc, inst, dd["param"], value)
+                            if problem:
+                                dropdown_issues.add("{} / {}: {}".format(rule["family"], rule["type"], problem))
+                    hangers.append(pt)
+                    placed.append(inst)
+                    placed_info.append((inst, pt, part.ServiceName, dia_in))
+                    counts["placed"] += 1
+                except Exception as ex:
+                    report.append("ERROR {} at {:.2f} ft: {}".format(tag, dist, ex))
+
+except Cancelled:
+    close_progress()
+    forms.alert("Cancelled. No hangers were placed.", title="Place Hangers")
+    script.exit()
+except Exception:
+    close_progress()
+    raise
 
 # ------------------------------------------------------------ framing check
 def element_label(el):
@@ -626,15 +680,26 @@ if CHECK_FRAMING and placed_info:
     xs = [i[1].X for i in placed_info]
     ys = [i[1].Y for i in placed_info]
     cands = framing_in_view(view, (min(xs), min(ys), max(xs), max(ys)))
-    for inst, pt, svc, size in placed_info:
-        try:
-            hit = framing_above(cands, pt)
-        except Exception:
-            hit = None
-        if hit:
-            under_framing.append((inst, svc, size, hit[1], hit[0]))
+    framing_cancelled = False
+    try:
+        # hangers are already placed; Cancel here only stops the check
+        prog.phase(u"Checking structural framing", len(placed_info))
+        for inst, pt, svc, size in placed_info:
+            prog.step()
+            try:
+                hit = framing_above(cands, pt)
+            except Exception:
+                hit = None
+            if hit:
+                under_framing.append((inst, svc, size, hit[1], hit[0]))
+    except Cancelled:
+        framing_cancelled = True
     framing_note = "Structural framing check: view '{}', {} structural framing members near the new hangers.".format(
         ename(view), len(cands))
+    if framing_cancelled:
+        framing_note += " CHECK CANCELLED - only {} of {} hangers were checked.".format(
+            prog.done - 1, len(placed_info))
+close_progress()
 
 
 output.print_md("## Place Fabrication Hangers")

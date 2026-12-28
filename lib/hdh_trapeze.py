@@ -7,7 +7,7 @@ import codecs
 import kl_settings
 
 SETTINGS_NAME = "trapeze_settings.json"
-FAMILY_PREFIXES = ("Hanger_G_Unitstrut", "Hanger_G_Unistrut")
+FAMILY_PREFIXES = ("Hanger_G_Unitstrut", "Hanger_G_Unistrut", "Hanger_G_Cable_Unistrut")
 
 DEFAULTS = {
     "Family": "",

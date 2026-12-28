@@ -9,12 +9,14 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition/><RowDefinition/>
+                <RowDefinition/><RowDefinition/><RowDefinition/>
             </Grid.RowDefinitions>
-            <TextBlock Grid.Row="0" Text="Width measured from" VerticalAlignment="Center"/>
-            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="width_cb" Margin="0,4"/>
-            <TextBlock Grid.Row="1" Text="Rod diameter" VerticalAlignment="Center"/>
-            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="rod_cb" Margin="0,4"/>
+            <TextBlock Grid.Row="0" Text="Trapeze family" VerticalAlignment="Center"/>
+            <ComboBox Grid.Row="0" Grid.Column="1" x:Name="family_cb" Margin="0,4"/>
+            <TextBlock Grid.Row="1" Text="Width measured from" VerticalAlignment="Center"/>
+            <ComboBox Grid.Row="1" Grid.Column="1" x:Name="width_cb" Margin="0,4"/>
+            <TextBlock Grid.Row="2" x:Name="rod_lbl" Text="Rod diameter" VerticalAlignment="Center"/>
+            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="rod_cb" Margin="0,4"/>
         </Grid>
         <TextBlock x:Name="info_tb" Foreground="DimGray" TextWrapping="Wrap" Margin="0,8"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

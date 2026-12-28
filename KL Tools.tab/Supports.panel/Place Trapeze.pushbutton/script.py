@@ -34,6 +34,12 @@ IN = 1.0 / 12.0
 WIDTH_PARAM = "CP_Trapeze Width Desired"
 BOTTOM_ELEV_PARAM = "CP_Hung Object Bottom Elev"   # measured from the trapeze's level
 ROD_PARAM = "CP_Rod Diameter Dropdown"          # <Railings> family type dropdown
+CABLE_PARAM = "CP_Cable Gauge Dropdown"         # cable trapezes may use this instead
+# Trapeze families offered at the start of each run (plus the one in the settings)
+TRAPEZE_FAMILIES = [
+    "Hanger_G_Unistrut_Trapeze_SI",
+    "Hanger_G_Cable_Unistrut_Trapeze_SI",
+]
 # The family sits ON its level (Base Offset 0); CP_Hung Object Bottom Elev lifts it to the pipe.
 TOP_ELEV_PARAM = "Upper End Top Elevation"
 BOT_ELEV_PARAM = "Lower End Bottom Elevation"
@@ -198,6 +204,12 @@ def set_elevation(inst, z):
         if p is not None and not p.IsReadOnly:
             p.Set(z - lvl.ProjectElevation)
             return
+
+
+def family_types(family):
+    """Type names of a loaded family, sorted (empty if not loaded)."""
+    return sorted(set(ename(s) for s in FilteredElementCollector(doc).OfClass(FamilySymbol)
+                      if s.FamilyName == family))
 
 
 def get_symbol(family, typ):
@@ -394,13 +406,13 @@ class StraightFilter(ISelectionFilter):
 
 
 # ================================ MAIN ================================
-if not S.get("Family") or not S.get("Type"):
-    forms.alert("No trapeze family picked yet.\n\nShift+click the Place Trapeze button to open "
-                "the trapeze settings and pick a Hanger_G_Unitstrut family and type.", exitscript=True)
-symbol = get_symbol(S["Family"], S["Type"])
-if symbol is None:
-    forms.alert("Trapeze family '{}' : '{}' isn't loaded in this model.".format(S["Family"], S["Type"]),
-                exitscript=True)
+families = []
+for f in [S.get("Family")] + TRAPEZE_FAMILIES:
+    if f and f not in families and family_types(f):
+        families.append(f)
+if not families:
+    forms.alert("No trapeze family is loaded in this model.\n\nLoad one of:\n  {}".format(
+        "\n  ".join(TRAPEZE_FAMILIES)), exitscript=True)
 
 elems = [doc.GetElement(i) for i in uidoc.Selection.GetElementIds()]
 if not elems:
@@ -417,25 +429,48 @@ LEAVE_ROD = "(leave as family default)"
 
 
 class RunOptions(forms.WPFWindow):
-    """Start-of-run choices: width from pipe OD / insulation, and rod diameter."""
+    """Start-of-run choices: trapeze family, width from pipe OD / insulation, and
+    rod diameter (or cable gauge, for families that use that instead)."""
     def __init__(self):
         forms.WPFWindow.__init__(self, os.path.join(HERE, "run_options.xaml"))
         self.ok = False
         self.width_cb.ItemsSource = [OPT_OD, OPT_INS]
         self.width_cb.SelectedIndex = 0
-        rods = list(dropdown_options(doc, S["Family"], ROD_PARAM))
-        keep = S.get("RodDiameter", "")
-        if keep and keep not in rods:
-            rods = [keep] + rods
-        self.rod_cb.ItemsSource = [LEAVE_ROD] + rods
-        self.rod_cb.SelectedItem = keep if keep else LEAVE_ROD
+        self.family_cb.ItemsSource = families
+        fam = S.get("Family") if S.get("Family") in families else families[0]
+        self.family_cb.SelectedItem = fam
+        self.family_cb.SelectionChanged += self.family_changed
+        self.family_changed(None, None)
+
+    def family_changed(self, sender, args):
+        fam = str(self.family_cb.SelectedItem)
+        types = family_types(fam)
+        keep = (S.get("TypeByFamily") or {}).get(fam) or (S.get("Type") if fam == S.get("Family") else "")
+        self.type = keep if keep in types else (types[0] if types else "")
+        # rod diameter, or cable gauge when the family has no rod dropdown
+        self.dd_param = ROD_PARAM
+        opts = list(dropdown_options(doc, fam, ROD_PARAM))
+        if not opts:
+            cab = list(dropdown_options(doc, fam, CABLE_PARAM))
+            if cab:
+                self.dd_param, opts = CABLE_PARAM, cab
+        self.rod_lbl.Text = "Cable gauge" if self.dd_param == CABLE_PARAM else "Rod diameter"
+        keep_dd = (S.get("DropdownByFamily") or {}).get(fam)
+        if keep_dd is None and fam == S.get("Family"):
+            keep_dd = S.get("RodDiameter", "")
+        keep_dd = keep_dd or ""
+        if keep_dd and keep_dd not in opts:
+            opts = [keep_dd] + opts
+        self.rod_cb.ItemsSource = [LEAVE_ROD] + opts
+        self.rod_cb.SelectedItem = keep_dd if keep_dd else LEAVE_ROD
         self.info_tb.Text = "{} : {}   |   {} pipe element(s) selected".format(
-            S["Family"], S["Type"], len(elems))
-        if not rods:
-            self.info_tb.Text += "\n(No CP_Rod Diameter Dropdown options found for this family.)"
+            fam, self.type, len(elems))
+        if not opts:
+            self.info_tb.Text += "\n(No rod diameter or cable gauge options found for this family.)"
 
     def ok_click(self, sender, args):
         self.ok = True
+        self.family = str(self.family_cb.SelectedItem)
         self.width = str(self.width_cb.SelectedItem)
         r = str(self.rod_cb.SelectedItem) if self.rod_cb.SelectedItem else LEAVE_ROD
         self.rod = "" if r == LEAVE_ROD else r
@@ -452,12 +487,23 @@ if not opts.ok:
 width_from = opts.width
 use_insulation = width_from == OPT_INS
 rod_choice = opts.rod
-if rod_choice != S.get("RodDiameter", ""):
-    S["RodDiameter"] = rod_choice                  # remember as next default
-    try:
-        hdh_trapeze.save(HERE, S)
-    except Exception:
-        pass
+dd_param = opts.dd_param
+family = opts.family
+family_type = opts.type
+symbol = get_symbol(family, family_type)
+if symbol is None:
+    forms.alert("Trapeze family '{}' : '{}' isn't loaded in this model.".format(family, family_type),
+                exitscript=True)
+# remember the choices as next run's defaults
+S["Family"], S["Type"] = family, family_type
+S.setdefault("TypeByFamily", {})[family] = family_type
+S.setdefault("DropdownByFamily", {})[family] = rod_choice
+if dd_param == ROD_PARAM:
+    S["RodDiameter"] = rod_choice
+try:
+    hdh_trapeze.save(HERE, S)
+except Exception:
+    pass
 
 # ---- collect horizontal fabrication straights
 max_slope = math.sin(math.radians(MAX_SLOPE_DEG))
@@ -706,7 +752,9 @@ if S.get("CheckFraming", True):
     framing_note = "Structural framing check: view '{}', {} structural framing members near the pipe.".format(
         ename(doc.ActiveView), len(cands))
 
-existing = existing_points(S["Family"])
+existing = []                     # trapezes of either family already in the model
+for _f in set(families + [family]):
+    existing += existing_points(_f)
 ROD_OFF = float(S.get("RodOffsetFromEnd_in", 1.1875)) * IN
 MAX_SHIFT = float(S.get("MaxFramingShift_in", 12.0)) * IN
 STEP = 1.0 * IN
@@ -819,7 +867,7 @@ with revit.Transaction("Place Trapezes"):
                 hl = doc.GetElement(inst.LevelId)
                 be.Set(bottom - (hl.ProjectElevation if hl is not None else lvl.ProjectElevation))
             if rod_choice:
-                problem = set_dropdown(doc, inst, ROD_PARAM, rod_choice)
+                problem = set_dropdown(doc, inst, dd_param, rod_choice)
                 if problem:
                     param_issues.add(problem)
             if rod_hits:

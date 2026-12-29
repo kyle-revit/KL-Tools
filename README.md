@@ -7,7 +7,7 @@ pyRevit tools for **MEP fabrication pipe**, on the **KL Tools** tab:
 | **Population** | Spacing and Alignment, Multi-Run Select |
 | **Supports** | Hanger Settings (panel button), Place Hangers, Place Trapeze, Place Seismic Braces (Shift+Click = Seismic Brace Settings), Check Hanger Spacing (Shift+Click = rules / clear colors) |
 | **Views** | Service Filters |
-| **Annotate** | Cascade Tags |
+| **Annotate** | Cascade Tags, Auto Tag (Shift+Click = settings) |
 | **HDH** | CP Hanger Desc, Insert Type (run CP Hanger Desc first) |
 
 ## Install
@@ -221,3 +221,25 @@ insulation are fine), or preselect it, then click the button.
   settings. Columns: Material (text in the fabrication material name), MaxSize_in,
   MaxSpacing_ft, EndMax_in and EachJointOver_ft (cast iron), Note. First matching row wins.
   Materials not in the table (e.g. PVC) are reported as not checked.
+
+
+## Auto Tag
+Places tags in the active **plan view** - by category, or on the elements you selected first.
+
+- **Which tag:** a *family / type* rule wins (exact type first, then the family with "(any type)"),
+  otherwise the category's tag. Fabrication parts use the family / type shown in their properties
+  (e.g. *Trapeze - Galv 1.625 Strut - #2 Cable* / *Default*). Elements that already have their tag
+  type in the view are skipped.
+- **Leader:** *None*, *When needed* (only if there's no clear spot right at the element) or
+  *Always*, never longer than the **max leader length** (paper inches). Both are chosen each run
+  and remembered.
+- **No overlaps:** each tag is kept clear (plus a small gap) of the tags it just placed, existing
+  tags, text notes, dimensions, generic annotations and room tags; its leader doesn't cross those
+  or other leaders. Pipes and other line elements are tried at several points along their length.
+- **When there's no clear spot:** the tag goes at the least crowded spot and is listed at the end
+  (**Overlap**), with elements that have no tag set (**No tag set**). Click a row to select, double-click
+  or *Zoom to selected* to zoom; Revit stays usable while the list is open.
+- **Progress bar with Cancel** - Cancel undoes the whole run.
+- **Shift+Click - settings** (per user, `%APPDATA%\pyRevit\KL Tools\auto_tag_settings.json`, with
+  Reset to Defaults): *Tag per category* (tag type, and whether it's ticked by default),
+  *Tag per family / type* rules, and *Defaults* (leader, max leader length, clear space).

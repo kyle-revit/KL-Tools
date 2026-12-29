@@ -1,0 +1,11 @@
+title: "Auto\nTag"
+tooltip: >-
+  Place tags in the active plan view by category or on the selected elements.
+  Tags and leaders are kept clear of each other, of existing tags and of other
+  annotation (text, dimensions, generic annotations, room tags). Leader: none,
+  when needed, or always, up to a max length. Elements already carrying their
+  tag type are skipped. Spots that couldn't be cleared are listed at the end
+  to select and zoom to. Progress bar with Cancel (undoes everything).
+
+  Shift+Click: tag per category, tag per family / type, defaults.
+author: Kyle Lee

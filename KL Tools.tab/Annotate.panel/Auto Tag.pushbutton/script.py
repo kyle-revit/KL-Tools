@@ -38,7 +38,8 @@ from System.Windows.Controls import CheckBox
 from Autodesk.Revit.DB import (
     AnnotationSymbol, CategoryType, Dimension, ElementId, FabricationPart,
     FilteredElementCollector, IndependentTag, LeaderEndCondition, LocationCurve,
-    LocationPoint, Reference, SpatialElementTag, TagOrientation, TextNote, ViewPlan, XYZ,
+    Line, LocationPoint, Reference, RevitLinkInstance, SpatialElementTag, TagOrientation,
+    TextNote, ViewPlan, Wall, XYZ,
 )
 
 from pyrevit import forms, revit, script
@@ -52,6 +53,15 @@ uidoc = revit.uidoc
 view = doc.ActiveView if doc else None
 FORM_KEY = "KL_AUTO_TAG_ISSUES_FORM"
 OBSTACLE_CLASSES = (IndependentTag, TextNote, Dimension, AnnotationSymbol, SpatialElementTag)
+# model categories tags may sit on (big hosts / non-physical things)
+MODEL_SKIP = set([
+    "OST_Floors", "OST_Ceilings", "OST_Roofs", "OST_Rooms", "OST_MEPSpaces", "OST_Areas",
+    "OST_Levels", "OST_Grids", "OST_RvtLinks", "OST_Topography", "OST_Toposolid", "OST_Mass",
+    "OST_Site", "OST_Lines", "OST_CLines", "OST_Cameras", "OST_SectionBox", "OST_HVAC_Zones",
+    "OST_Parts", "OST_IOSModelGroups", "OST_VolumeOfInterest", "OST_PointClouds",
+    "OST_RasterImages", "OST_ImportObjectStyles", "OST_ReferencePoints", "OST_PipeSegments",
+])
+MODEL_MAX_PAPER_IN = 8.0      # boxes bigger than this on paper are treated as hosts and ignored
 
 
 # ======================================================================
@@ -207,6 +217,90 @@ def obstacles(vx, scale):
     return rects, segs
 
 
+def _half_width(e, a0, a1, r):
+    """Half the plan width of a line element (model feet)."""
+    hw = None
+    try:
+        if isinstance(e, Wall):
+            hw = e.Width / 2.0
+    except Exception:
+        pass
+    if hw is None:
+        try:
+            for c in e.ConnectorManager.Connectors:
+                try:
+                    hw = c.Radius
+                except Exception:
+                    hw = max(c.Width, c.Height) / 2.0
+                break
+        except Exception:
+            pass
+        if hw is not None:
+            try:
+                if isinstance(e, FabricationPart) and e.HasInsulation:
+                    hw += e.InsulationThickness
+            except Exception:
+                pass
+    if hw is None and r is not None:
+        # from the plan box: W = |ux| L + |uy| 2hw, H = |uy| L + |ux| 2hw
+        dx, dy = a1[0] - a0[0], a1[1] - a0[1]
+        ln = (dx * dx + dy * dy) ** 0.5
+        ux, uy = abs(dx) / ln, abs(dy) / ln
+        W, Hh = r[2] - r[0], r[3] - r[1]
+        if abs(uy * uy - ux * ux) > 0.3:
+            hw = (W * uy - Hh * ux) / (2.0 * (uy * uy - ux * ux))
+    if hw is None or hw <= 0:
+        hw = 0.1
+    return hw
+
+
+def model_shape(e, vx):
+    """The element's footprint in the view: ("b", (p0, p1, hw), id) or ("r", rect, id)."""
+    r = None
+    try:
+        r = vx.rect(e.get_BoundingBox(view))
+    except Exception:
+        pass
+    line = None
+    try:
+        if isinstance(e, FabricationPart):
+            line = element_line(e)
+        else:
+            loc = e.Location
+            if isinstance(loc, LocationCurve) and isinstance(loc.Curve, Line):
+                line = element_line(e)
+    except Exception:
+        line = None
+    if line is not None:
+        a0, a1 = vx.to2d(line[0]), vx.to2d(line[1])
+        if (a1[0] - a0[0]) ** 2 + (a1[1] - a0[1]) ** 2 > 1e-6:
+            return ("b", (a0, a1, _half_width(e, a0, a1, r)), e.Id.Value)
+    if r is None:
+        return None
+    return ("r", r, e.Id.Value)
+
+
+def model_obstacles(vx, scale):
+    """Shapes of the model elements shown in this view (not linked models)."""
+    out = []
+    big = MODEL_MAX_PAPER_IN * scale / 12.0
+    for e in FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType():
+        try:
+            if not is_model_element(e) or isinstance(e, RevitLinkInstance):
+                continue
+            if A.bic_name(e.Category) in MODEL_SKIP:
+                continue
+        except Exception:
+            continue
+        sh = model_shape(e, vx)
+        if sh is None:
+            continue
+        if sh[0] == "r" and (sh[1][2] - sh[1][0] > big or sh[1][3] - sh[1][1] > big):
+            continue
+        out.append(sh)
+    return out
+
+
 # ======================================================================
 # run window
 # ======================================================================
@@ -241,6 +335,7 @@ class RunWindow(forms.WPFWindow):
             L.LEADER_MODES else L.LEADER_NEEDED
         self.leader_cb.SelectionChanged += self.refresh
         self.maxlen_tb.Text = u"%g" % float(settings.get("max_leader_in", 1.0))
+        self.avoid_cb.IsChecked = bool(settings.get("avoid_model", True))
         self.info_tb.Text = (u"View: %s (1:%d). Elements that already have their tag type in "
                              u"this view are skipped." % (view.Name, view.Scale))
         self.refresh()
@@ -266,6 +361,7 @@ class RunWindow(forms.WPFWindow):
             return
         self.leader = str(self.leader_cb.SelectedItem)
         self.max_leader_in = mx
+        self.avoid_model = bool(self.avoid_cb.IsChecked)
         self.ok = True
         self.Close()
 
@@ -329,6 +425,7 @@ def main():
     if not win.ok:
         return
     S["leader"], S["max_leader_in"] = win.leader, win.max_leader_in
+    S["avoid_model"] = win.avoid_model
     try:
         A.save_settings(S)
     except Exception:
@@ -350,12 +447,21 @@ def main():
     gap = float(S.get("gap_in", 0.0625)) * scale / 12.0
     vx = ViewXY(view)
     already = tagged_pairs()
-    occupied, segments = obstacles(vx, scale)
+    rects, segs = obstacles(vx, scale)
+    grid = L.Grid(1.0 * scale / 12.0)                 # 1" paper cells
+    for r in rects:
+        grid.add("occ", r, r)
+    for sg in segs:
+        grid.add("seg", sg, (min(sg[0][0], sg[1][0]), min(sg[0][1], sg[1][1]),
+                             max(sg[0][0], sg[1][0]), max(sg[0][1], sg[1][1])))
+    if win.avoid_model:
+        for sh in model_obstacles(vx, scale):
+            grid.add("model", sh, L.shape_bbox(sh))
 
     issues = []
     missing = {}          # (category, family) -> [count, first element id]
     new_tags = []
-    counts = {"placed": 0, "skipped": 0, "clear": 0}
+    counts = {"placed": 0, "skipped": 0, "clear": 0, "on_model": 0}
     label_cache = {}
 
     def symbol_for(label, key):
@@ -404,8 +510,20 @@ def main():
                     head = vx.to2d(head3)
                     w, h = r[2] - r[0], r[3] - r[1]
                     off = ((r[0] + r[2]) / 2.0 - head[0], (r[1] + r[3]) / 2.0 - head[1])
-                    res = L.choose_spot([a for a, _ in anchors], w, h, occupied, segments,
-                                        win.leader, max_leader, gap)
+                    pts = [a for a, _ in anchors]
+                    own = model_shape(e, vx) if win.avoid_model else None
+                    reach = max_leader + w + h + 2 * gap
+                    if own is not None:
+                        ob = L.shape_bbox(own)
+                        reach += max(ob[2] - ob[0], ob[3] - ob[1]) / 2.0
+                    region = (min(p[0] for p in pts) - reach, min(p[1] for p in pts) - reach,
+                              max(p[0] for p in pts) + reach, max(p[1] for p in pts) + reach)
+                    near = grid.query(region)
+                    model = None
+                    if win.avoid_model:
+                        model = [m for m in near.get("model", []) if m[2] != e.Id.Value]
+                    res = L.choose_spot(pts, w, h, near.get("occ", []), near.get("seg", []),
+                                        win.leader, max_leader, gap, model=model, own=own)
                     new_head = (res["center"][0] - off[0], res["center"][1] - off[1])
                     tag.TagHeadPosition = vx.to3d(new_head, head3)
                     if res["leader"]:
@@ -420,13 +538,24 @@ def main():
                             tag.SetLeaderEnd(ref, anchor3)
                         except Exception:
                             pass       # attached leader: Revit picks the end on the element
-                    occupied.append(res["rect"])
+                    grid.add("occ", res["rect"], res["rect"])
                     if res["segment"]:
-                        segments.append(res["segment"])
+                        sg = res["segment"]
+                        grid.add("seg", sg, (min(sg[0][0], sg[1][0]), min(sg[0][1], sg[1][1]),
+                                             max(sg[0][0], sg[1][0]), max(sg[0][1], sg[1][1])))
                     new_tags.append(tag.Id.Value)
                     counts["placed"] += 1
                     if res["ok"]:
                         counts["clear"] += 1
+                    elif not res.get("on_annotation"):
+                        counts["on_model"] += 1
+                        issues.append(("On element", tag.Id.Value, u"%s on %s %s: no spot off the "
+                                       u"model elements%s - clear of other tags, but sits on an "
+                                       u"element, check it" % (
+                                           label, e.Category.Name, e.Id.Value,
+                                           u"" if win.leader == L.LEADER_NONE else
+                                           u" within the %g\" max leader length"
+                                           % win.max_leader_in)))
                     else:
                         why = (u"no clear spot right at the element (leader is off)"
                                if win.leader == L.LEADER_NONE else
@@ -454,12 +583,14 @@ def main():
         issues.append(("No tag set", first, u"%d %s element(s)%s have no tag set - Shift+Click "
                        u"Auto Tag to pick one" % (n, cat, (u" of '%s'" % fam) if fam else u"")))
 
-    summary = (u"Placed %d tag(s), %d clear of other tags and annotation. %d already tagged "
-               u"(skipped)." % (counts["placed"], counts["clear"], counts["skipped"]))
+    summary = (u"Placed %d tag(s), %d clear of other tags and annotation%s. %d already tagged "
+               u"(skipped)." % (counts["placed"], counts["clear"],
+                                u" and model elements" if win.avoid_model else u"",
+                                counts["skipped"]))
     if not issues:
         forms.alert(summary, title="Auto Tag")
         return
-    order = {"Overlap": 0, "No tag": 1, "No tag set": 2, "Error": 3}
+    order = {"Overlap": 0, "On element": 1, "No tag": 2, "No tag set": 3, "Error": 4}
     issues.sort(key=lambda it: order.get(it[0], 9))
     H.show_issues_window(uidoc, issues, new_tags, u"Auto Tag - " + summary, FORM_KEY,
                          all_label="Select all new tags")

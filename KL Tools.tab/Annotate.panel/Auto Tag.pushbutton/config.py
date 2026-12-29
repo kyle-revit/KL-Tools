@@ -61,6 +61,7 @@ class SettingsWindow(forms.WPFWindow):
         self.leader_cb.SelectedItem = self.s.get("leader", L.LEADER_NEEDED)
         self.maxlen_tb.Text = u"%g" % float(self.s.get("max_leader_in", 1.0))
         self.gap_tb.Text = u"%g" % float(self.s.get("gap_in", 0.0625))
+        self.avoid_cb.IsChecked = bool(self.s.get("avoid_model", True))
         self.status_tb.Text = u"Settings file: %s" % A.settings_path()
 
     # ---------------- categories
@@ -166,6 +167,7 @@ class SettingsWindow(forms.WPFWindow):
             return
         self.s["leader"] = str(self.leader_cb.SelectedItem)
         self.s["max_leader_in"], self.s["gap_in"] = mx, gp
+        self.s["avoid_model"] = bool(self.avoid_cb.IsChecked)
         try:
             A.save_settings(self.s)
         except Exception as ex:

@@ -236,10 +236,15 @@ Places tags in the active **plan view** - by category, or on the elements you se
 - **No overlaps:** each tag is kept clear (plus a small gap) of the tags it just placed, existing
   tags, text notes, dimensions, generic annotations and room tags; its leader doesn't cross those
   or other leaders. Pipes and other line elements are tried at several points along their length.
+- **Keep tags off model elements** (option, on by default, remembered): tags also stay off pipe,
+  duct, hangers, equipment, walls, framing etc. - line elements use their real width (insulation
+  included on fabrication parts). Leaders may cross elements when there's no other way. Floors,
+  ceilings, roofs, rooms/spaces, levels, grids, linked models and anything over 8" on paper are ignored.
 - **When there's no clear spot:** the tag goes at the least crowded spot and is listed at the end
-  (**Overlap**), with elements that have no tag set (**No tag set**). Click a row to select, double-click
+  (**Overlap** = touching other annotation, **On element** = clear of annotation but on a model
+  element), with elements that have no tag set (**No tag set**). Click a row to select, double-click
   or *Zoom to selected* to zoom; Revit stays usable while the list is open.
 - **Progress bar with Cancel** - Cancel undoes the whole run.
 - **Shift+Click - settings** (per user, `%APPDATA%\pyRevit\KL Tools\auto_tag_settings.json`, with
   Reset to Defaults): *Tag per category* (tag type, and whether it's ticked by default),
-  *Tag per family / type* rules, and *Defaults* (leader, max leader length, clear space).
+  *Tag per family / type* rules, and *Defaults* (leader, max leader length, clear space, keep off model elements).

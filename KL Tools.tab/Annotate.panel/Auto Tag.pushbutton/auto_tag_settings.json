@@ -1,4 +1,5 @@
 {
+  "avoid_model": true,
   "categories": {},
   "gap_in": 0.0625,
   "leader": "When needed",

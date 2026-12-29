@@ -76,15 +76,17 @@
                         <ColumnDefinition Width="260"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="Leader" VerticalAlignment="Center"/>
                     <ComboBox Grid.Row="0" Grid.Column="1" x:Name="leader_cb" Width="160" HorizontalAlignment="Left" Margin="0,3"/>
                     <TextBlock Grid.Row="1" Text="Max leader length (paper inches)" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="1" Grid.Column="1" x:Name="maxlen_tb" Width="80" HorizontalAlignment="Left" Height="22" Margin="0,3"/>
                     <TextBlock Grid.Row="2" Text="Clear space around each tag (paper inches)" VerticalAlignment="Center"/>
                     <TextBox Grid.Row="2" Grid.Column="1" x:Name="gap_tb" Width="80" HorizontalAlignment="Left" Height="22" Margin="0,3"/>
-                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Foreground="DimGray" TextWrapping="Wrap" Margin="0,8,0,0"
-                               Text="Leader and max length can also be changed each time you run Auto Tag; the last values used are remembered."/>
+                    <CheckBox Grid.Row="3" Grid.ColumnSpan="2" x:Name="avoid_cb" Margin="0,6,0,0"
+                              Content="Keep tags off model elements (pipe, duct, hangers, equipment, walls...)"/>
+                    <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Foreground="DimGray" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="Leader, max length and keeping tags off model elements can also be changed each time you run Auto Tag; the last values used are remembered."/>
                 </Grid>
             </TabItem>
         </TabControl>

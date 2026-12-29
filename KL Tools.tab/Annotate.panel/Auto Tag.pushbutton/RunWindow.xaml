@@ -25,6 +25,9 @@
             <TextBox Grid.Row="1" Grid.Column="1" x:Name="maxlen_tb" Width="80" HorizontalAlignment="Left"
                      Height="22" VerticalContentAlignment="Center" Margin="0,3"/>
         </Grid>
+        <CheckBox x:Name="avoid_cb" Margin="0,6,0,0"
+                  Content="Keep tags off model elements (pipe, duct, hangers, equipment, walls...)"
+                  ToolTip="Tags won't sit on top of model elements in the view. Leaders may cross them when there's no other way. Floors, ceilings, rooms, levels, grids and linked models are ignored."/>
         <TextBlock x:Name="info_tb" Foreground="DimGray" TextWrapping="Wrap" Margin="0,8"/>
         <TextBlock x:Name="error_tb" Foreground="Firebrick" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,6"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

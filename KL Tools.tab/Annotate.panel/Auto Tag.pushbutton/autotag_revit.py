@@ -22,6 +22,7 @@ DEFAULTS = {
     "leader": "When needed",
     "max_leader_in": 1.0,    # paper inches
     "gap_in": 0.0625,        # paper inches kept clear around each tag
+    "avoid_model": True,     # keep tags off model elements too
 }
 ANY_TYPE = "(any type)"
 MULTI = "OST_MultiCategoryTags"
